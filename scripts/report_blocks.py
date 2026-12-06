@@ -446,14 +446,20 @@ def limitations() -> str:
     names = [info["gpu"].replace("NVIDIA ", "").split("-")[0]
              for info in _gpu_fit()["gpus"].values()]
     gpu_names = " and ".join(names)
+    rep = replication_coverage()
     return (
         f"- **One hour of one day.** The traces cover {hours['conv']:.2f} h (conversation) and "
-        f"{hours['code']:.2f} h (code) of a single day. Nothing here speaks to daily cycles, "
-        f"other days or other services.\n"
+        f"{hours['code']:.2f} h (code) of a single day. Nothing in the 2023 study speaks to "
+        f"daily cycles, other days or other services. The 2024 replication (section above) "
+        f"covers {rep['windows']} one-hour windows on {rep['days']} days per trace; it is still "
+        f"the same service, the same simulator and one week of 2024 data.\n"
         f"- **The test split is light.** Its arrival rate is below the train split's, and the "
         f"load scaling is fixed on train, so the realised test load on the conversation trace "
-        f"is {loads}. The registered test never puts the system into overload; the stress test "
-        f"in the exploratory section is the only evidence at realised loads of 0.7 and 0.9.\n"
+        f"is {loads}. The registered test never puts the system into overload; within the 2023 "
+        f"study the stress test in the exploratory section is the only evidence at realised "
+        f"loads of 0.7 and 0.9. In the 2024 replication every window is scaled by its own rate, "
+        f"so its realised load equals the nominal load (up to {rep['max_load']}); it is still "
+        f"the same service, the same simulator and one week of 2024 data.\n"
         f"- **The code trace's test split has {code_requests} requests** (realised load "
         f"{code_loads}). Its P99 rests on a handful of requests and its intervals are wide.\n"
         f"- **Processing-time model.** Parameters are fitted to NVIDIA's published BERT "
@@ -484,6 +490,22 @@ def limitations() -> str:
         f"- **Dev was used more than planned.** Two tuning rounds and a set of diagnostic "
         f"runs looked at dev (pre-registration, Deviation 1).\n"
     )
+
+
+def replication_coverage() -> dict[str, Any]:
+    """Windows, days and loads of the confirmatory 2024 replication."""
+    checks = read("results/replication/data_checks.json")
+    per_file = {len(ws) for ws in checks["windows"].values()}
+    days = {len({name[:10] for name in ws}) for ws in checks["windows"].values()}
+    if len(per_file) != 1 or len(days) != 1:
+        raise ValueError("the wording assumes the same windows and days for both files")
+    gap = max(abs(w["realised_load"] - c.load)
+              for c in ALL
+              for w in read(f"results/replication/evaluation/window/{c.id}.json")
+              ["windows"].values())
+    if gap > 1e-6:
+        raise ValueError("the wording assumes realised load equal to nominal load")
+    return {"windows": per_file.pop(), "days": days.pop(), "max_load": max(LOADS)}
 
 
 def real_latency() -> str:

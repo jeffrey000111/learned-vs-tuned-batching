@@ -16,7 +16,8 @@ from typing import Any
 
 import numpy as np
 
-from adaptive_batching.experiment import DATA_DIR, PRIMARY, PRIMARY_COMPARISON, SECONDARY
+from adaptive_batching.experiment import BY_ID, DATA_DIR, PRIMARY, PRIMARY_COMPARISON, SECONDARY
+from adaptive_batching.scenarios import MAX_BATCH
 from adaptive_batching.stats import LATENCY_MARGIN, SLO_MARGIN_POINTS, classify
 from adaptive_batching.traces import load_trace
 
@@ -73,6 +74,13 @@ def table(header: list[str], rows: list[list[str]]) -> str:
 def test_2023(cid: str) -> dict[str, Any]:
     record = read(ROOT / f"results/test/{cid}.json")
     return record["algorithms"][record["best_rl_algorithm"]]
+
+
+def best_latency(scaling: str, cid: str) -> dict[str, Any]:
+    """Pooled mean-latency interval of the best RL algorithm over all windows."""
+    record = evaluation(scaling, cid)
+    return (record["comparisons"][record["best_rl_algorithm"]]["all_windows"]["intervals"]
+            ["mean_latency_relative_difference"])
 
 
 def complete() -> None:
@@ -399,6 +407,155 @@ def comparison_2023() -> str:
     return text
 
 
+def posthoc_cap() -> str:
+    """Post-hoc check of Deviation 2: frozen rule, cap-32 rule and the best RL."""
+    record = read(REP / "posthoc/cap32.json")
+    expected = [c.id for c in ALL if c.id in record["checked"] + record["not_checked_pipeline"]]
+    below = [c.id for c in ALL if best_latency("week", c.id)["high"] < 0]
+    if expected != below:
+        raise ValueError("the post-hoc check does not cover every interval below zero")
+    text = (
+        "**Post-hoc check (added after the results were seen; replication pre-registration, "
+        "Deviation 2; exploratory, no verdict).** Every week-scaled condition whose interval "
+        "lies entirely below zero, single-stage only, was simulated again on the same windows "
+        "with the frozen rule, the same family's rule with the largest cap (greedy, cap "
+        f"{MAX_BATCH}) and the five frozen seeds. Checked: "
+        + (", ".join(label(BY_ID[c]) for c in record["checked"]) or "none")
+        + "; pipeline conditions not checked: "
+        + (", ".join(label(BY_ID[c]) for c in record["not_checked_pipeline"]) or "none")
+        + ".\n")
+    for cid in record["checked"]:
+        info = record["conditions"][cid]
+        if "errors" in info:
+            raise ValueError(f"{cid}: failed post-hoc runs")
+        if not info["reruns_identical_to_stored_runs"]:
+            raise ValueError(f"{cid}: re-runs differ from the stored runs")
+        best = read(ROOT / f"results/selection/{cid}.json")["best_rl_algorithm"]
+        cap = f"greedy_cap{MAX_BATCH}"
+        frozen = ", ".join(f"{k} {v}" for k, v in info["frozen_rule"][0].items()
+                           if k != "family")
+        names = ["rule", cap] + [f"{best}_seed{s}" for s in range(1, 6)]
+        shown = {"rule": f"frozen rule ({info['frozen_rule'][0]['family']}, {frozen})",
+                 cap: f"greedy, cap {MAX_BATCH}"} | {
+                     f"{best}_seed{s}": f"{best.upper()} seed {s}" for s in range(1, 6)}
+        rule_mean = info["pooled_mean_latency_s"]["rule"]
+        cap_mean = info["pooled_mean_latency_s"][cap]
+        rows = [[shown[n], f"{ms(info['pooled_mean_latency_s'][n])} ms",
+                 f"{info['pooled_mean_latency_s'][n] / rule_mean:.3f}",
+                 f"{info['pooled_mean_latency_s'][n] / cap_mean:.3f}",
+                 f"{info['mean_batch_size_at_load_1_or_more'][n]:.1f}",
+                 f"{info['mean_batch_size_below_load_1'][n]:.2f}"] for n in names]
+        vs_cap = info["rl_vs_cap_rule"]["mean_latency_relative_difference"]
+        text += (
+            f"\n{label(BY_ID[cid])}, {info['windows']} week-scaled windows, "
+            f"{len(info['windows_at_load_1_or_more'])} of them at realised load >= 1. The re-runs "
+            f"of the frozen rule and of the seeds equal the stored runs exactly.\n\n"
+            + table(["Policy", "Pooled mean latency", "Over frozen rule",
+                     f"Over cap-{MAX_BATCH} rule", "Mean batch size, windows at load >= 1",
+                     "Mean batch size, other windows"], rows)
+            + f"\n- Cap-{MAX_BATCH} rule against the frozen rule: "
+            f"{pct(info['cap_rule_vs_frozen_rule']['mean_latency_relative_difference'])}.\n"
+            f"- {best.upper()} (five seeds) against the frozen rule: "
+            f"{pct(info['rl_vs_frozen_rule']['mean_latency_relative_difference'])}.\n"
+            f"- {best.upper()} (five seeds) against the cap-{MAX_BATCH} rule: "
+            f"**{pct(vs_cap)}**. " + cap_reading(vs_cap) + "\n")
+    return text
+
+
+def cap_reading(entry: dict[str, float]) -> str:
+    if entry["low"] > 0:
+        return (f"The advantage over the frozen rule disappears with cap {MAX_BATCH} and "
+                f"reverses: it came from the frozen rule's cap, and the cap-{MAX_BATCH} rule "
+                f"does better than the learned policy.")
+    if entry["high"] < 0:
+        return f"The advantage remains with cap {MAX_BATCH}."
+    return f"With cap {MAX_BATCH} the interval includes zero; the advantage is not shown."
+
+
+def conclusion_replication() -> str:
+    """Conclusion paragraph on the 2024 replication (follows the 2023 paragraphs)."""
+    complete()
+    checks = read(REP / "data_checks.json")
+    record = evaluation("window", PRIMARY_COMPARISON.id)
+    best = record["best_rl_algorithm"]
+    latency = record["comparisons"][best]["all_windows"]["intervals"][
+        "mean_latency_relative_difference"]
+    answer = ANSWER[latency["verdict"]]
+    primary_verdicts = Counter(best_latency("window", c.id)["verdict"] for c in PRIMARY)
+    agree = sum(v for k, v in primary_verdicts.items() if ANSWER[k] == answer)
+    pooled = [evaluation("window", c.id)["comparisons"][a]["all_windows"]["verdict"]
+              for c in ALL for a in evaluation("window", c.id)["comparisons"]]
+    better = sum(v in ("rl_better", "trade_off") for v in pooled)
+    windows = {len(ws) for ws in checks["windows"].values()}.pop()
+    days = {len({n[:10] for n in ws}) for ws in checks["windows"].values()}.pop()
+    if answer != "replicated" or better:
+        raise ValueError("the paragraph assumes a replicated primary result and no RL win")
+    text = (
+        f"**Replication on 2024 data.** A separate pre-registered replication evaluated the "
+        f"frozen policies and rules, without retraining or retuning, on {windows} one-hour "
+        f"windows per file, spread over {days} days of the 2024 trace, each scaled to its "
+        f"nominal load. The primary comparison was **replicated**: {best.upper()}'s mean latency "
+        f"relative to the rule, pooled over the windows, was {pct(latency)} "
+        f"(\"{METRIC[latency['verdict']]}\"), and {agree} of the {len(PRIMARY)} primary "
+        f"conditions agree. In none of the {len(pooled)} pooled comparisons ({len(ALL)} "
+        f"conditions, both algorithms) was RL better or a trade-off."
+    )
+    cap = read(REP / "posthoc/cap32.json")
+    exceptions = cap["checked"] + cap["not_checked_pipeline"]
+    if cap["not_checked_pipeline"] or len(exceptions) > 1:
+        raise ValueError("the paragraph assumes at most one exploratory exception, checked")
+    for cid in cap["checked"]:
+        info = cap["conditions"][cid]
+        alg = evaluation("week", cid)["best_rl_algorithm"]
+        seeds = info["per_seed_over_frozen_rule"]
+        helped = [i for i, r in enumerate(seeds) if r < 0.99]
+        if any(abs(seeds[i] - 1) > 0.01 for i in range(len(seeds)) if i not in helped):
+            raise ValueError("the paragraph assumes the other seeds match the frozen rule")
+        batch = info["mean_batch_size_at_load_1_or_more"]
+        helped_batch = [batch[f"{alg}_seed{i + 1}"] for i in helped]
+        vs_cap = info["rl_vs_cap_rule"]["mean_latency_relative_difference"]
+        if vs_cap["low"] <= 0:
+            raise ValueError("the paragraph assumes the advantage reverses with cap 32")
+        text += (
+            f" The one exception is exploratory: with the windows scaled by the whole week's "
+            f"rate, {label(BY_ID[cid])} gave {pct(best_latency('week', cid))} "
+            f"for {alg.upper()}, entirely from {len(helped)} of {len(seeds)} seeds that used "
+            f"batches of {min(helped_batch):.1f} on average in the "
+            f"{len(info['windows_at_load_1_or_more'])} windows above load 1, where the frozen "
+            f"rule's cap is {info['frozen_rule'][0]['cap']}. Against the same rule family with "
+            f"cap {MAX_BATCH} (post-hoc), {alg.upper()} was {pct(vs_cap)}: the advantage came "
+            f"from the frozen rule's cap of {info['frozen_rule'][0]['cap']}, and a rule of the "
+            f"same family with cap {MAX_BATCH} does better than {alg.upper()}."
+        )
+    return text + "\n"
+
+
+def readme_replication() -> str:
+    """One sentence for the README."""
+    complete()
+    record = evaluation("window", PRIMARY_COMPARISON.id)
+    best = record["best_rl_algorithm"]
+    latency = record["comparisons"][best]["all_windows"]["intervals"][
+        "mean_latency_relative_difference"]
+    pooled = [evaluation("window", c.id)["comparisons"][a]["all_windows"]["verdict"]
+              for c in ALL for a in evaluation("window", c.id)["comparisons"]]
+    better = sum(v in ("rl_better", "trade_off") for v in pooled)
+    cap = read(REP / "posthoc/cap32.json")
+    if ANSWER[latency["verdict"]] != "replicated" or better or len(cap["checked"]) != 1:
+        raise ValueError("the sentence assumes a replicated result, no RL win, one exception")
+    vs_cap = cap["conditions"][cap["checked"][0]]["rl_vs_cap_rule"][
+        "mean_latency_relative_difference"]
+    if vs_cap["low"] <= 0:
+        raise ValueError("the sentence assumes the exception reverses with cap 32")
+    return (
+        f"**2024 replication.** A separate pre-registered replication on one week of the 2024 "
+        f"trace reproduced the primary result ({best.upper()} against the rule {pct(latency)}, "
+        f"\"{METRIC[latency['verdict']]}\"); RL was better in none of {len(pooled)} pooled "
+        f"comparisons, and the one exploratory exception reversed against the same rule family "
+        f"with cap {MAX_BATCH}. Details in [REPORT.md](REPORT.md).\n"
+    )
+
+
 RENDERERS = {
     "report-replication-data": data,
     "report-replication-primary": primary,
@@ -407,4 +564,7 @@ RENDERERS = {
     "report-replication-vs-2023": comparison_2023,
     "report-replication-windows": primary_windows,
     "report-replication-exploratory": exploratory,
+    "report-replication-posthoc-cap": posthoc_cap,
+    "report-conclusion-replication": conclusion_replication,
+    "readme-replication": readme_replication,
 }

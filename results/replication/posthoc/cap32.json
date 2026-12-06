@@ -1,0 +1,114 @@
+{
+  "purpose": "post-hoc, exploratory, no verdict (replication pre-registration, Deviation 2)",
+  "selection": "week-scaled conditions whose interval for the best RL lies entirely below zero; single-stage only",
+  "checked": [
+    "single-conv-load0.7"
+  ],
+  "not_checked_pipeline": [],
+  "conditions": {
+    "single-conv-load0.7": {
+      "frozen_rule": [
+        {
+          "family": "greedy",
+          "cap": 16
+        }
+      ],
+      "cap_rule": {
+        "family": "greedy",
+        "cap": 32
+      },
+      "reruns_identical_to_stored_runs": true,
+      "windows": 14,
+      "windows_at_load_1_or_more": [
+        "2024-05-13-peak",
+        "2024-05-14-peak",
+        "2024-05-15-peak",
+        "2024-05-16-peak"
+      ],
+      "pooled_mean_latency_s": {
+        "rule": 62.09172259784768,
+        "greedy_cap32": 48.37011517742447,
+        "ppo_seed1": 48.37011517742447,
+        "ppo_seed2": 48.38464067255264,
+        "ppo_seed3": 62.09174866328273,
+        "ppo_seed4": 62.09172259784768,
+        "ppo_seed5": 62.090732452720054
+      },
+      "cap_over_frozen_rule": 0.7790106821597692,
+      "per_seed_over_frozen_rule": [
+        0.7790106821597692,
+        0.7792446182549593,
+        1.000000419789208,
+        1.0,
+        0.999984053508484
+      ],
+      "per_seed_over_cap_rule": [
+        1.0,
+        1.000300298956802,
+        1.283679983715699,
+        1.2836794448409214,
+        1.283658974657545
+      ],
+      "mean_batch_size_at_load_1_or_more": {
+        "rule": 15.99098652625058,
+        "greedy_cap32": 31.929556558847178,
+        "ppo_seed1": 31.929556558847178,
+        "ppo_seed2": 31.914752882267486,
+        "ppo_seed3": 15.99098652625058,
+        "ppo_seed4": 15.99098652625058,
+        "ppo_seed5": 15.99123418358655
+      },
+      "mean_batch_size_below_load_1": {
+        "rule": 2.293338442662176,
+        "greedy_cap32": 2.294956918124633,
+        "ppo_seed1": 2.294956918124633,
+        "ppo_seed2": 2.2946181705596036,
+        "ppo_seed3": 2.293041419777737,
+        "ppo_seed4": 2.293338442662176,
+        "ppo_seed5": 2.293383827934549
+      },
+      "rl_vs_frozen_rule": {
+        "mean_latency_relative_difference": {
+          "estimate": -0.08835204525751597,
+          "low": -0.17958010487576284,
+          "high": -3.0570886735529188e-06,
+          "verdict": "not_classified"
+        },
+        "slo_violation_difference_points": {
+          "estimate": -0.4795861449038874,
+          "low": -1.1368351319760268,
+          "high": -0.0009706217457615438,
+          "verdict": "not_classified"
+        }
+      },
+      "rl_vs_cap_rule": {
+        "mean_latency_relative_difference": {
+          "estimate": 0.17026374043419348,
+          "low": 0.0557921770526292,
+          "high": 0.2869635107283205,
+          "verdict": "not_classified"
+        },
+        "slo_violation_difference_points": {
+          "estimate": 0.7995818454709314,
+          "low": 0.2539095740325896,
+          "high": 1.5006712141029357,
+          "verdict": "not_classified"
+        }
+      },
+      "cap_rule_vs_frozen_rule": {
+        "mean_latency_relative_difference": {
+          "estimate": -0.2209893178402309,
+          "low": -0.22966445452293133,
+          "high": -0.21280602571026092,
+          "verdict": "not_classified"
+        },
+        "slo_violation_difference_points": {
+          "estimate": -1.2791679903748188,
+          "low": -1.8985519667661321,
+          "high": -0.720228049030462,
+          "verdict": "not_classified"
+        }
+      }
+    }
+  }
+}

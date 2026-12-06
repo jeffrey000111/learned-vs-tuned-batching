@@ -19,6 +19,10 @@ Everything below is simulation.
 **Scope and data limits.** Arrival times come from about 1 hour of one day of an LLM-service trace; the test split is lighter than its nominal load (realised load 0.63 at nominal 0.9 on the conversation trace) and the code trace's test split has only 751 requests; the processing-time model describes whole-batch inference of an encoder model and is a linear extrapolation above batch size 8. The result is for DQN and PPO with a budget of 300,000 decisions per run.
 <!-- END GENERATED: report-conclusion -->
 
+<!-- BEGIN GENERATED: report-conclusion-replication -->
+**Replication on 2024 data.** A separate pre-registered replication evaluated the frozen policies and rules, without retraining or retuning, on 14 one-hour windows per file, spread over 7 days of the 2024 trace, each scaled to its nominal load. The primary comparison was **replicated**: PPO's mean latency relative to the rule, pooled over the windows, was +233.1% [+2.5, +606.4] ("RL worse"), and 6 of the 6 primary conditions agree. In none of the 32 pooled comparisons (16 conditions, both algorithms) was RL better or a trade-off. The one exception is exploratory: with the windows scaled by the whole week's rate, single, conv, load 0.7 gave -8.8% [-18.0, -0.0] for PPO, entirely from 2 of 5 seeds that used batches of 31.9 on average in the 4 windows above load 1, where the frozen rule's cap is 16. Against the same rule family with cap 32 (post-hoc), PPO was +17.0% [+5.6, +28.7]: the advantage came from the frozen rule's cap of 16, and a rule of the same family with cap 32 does better than PPO.
+<!-- END GENERATED: report-conclusion-replication -->
+
 ## Setup
 
 - **Simulator.** Discrete-event; a server is occupied while it processes a
@@ -627,12 +631,32 @@ rate, so busy hours run above the nominal load and quiet hours below it
 - **single, conv, load 0.7: the interval lies entirely below zero.** Per seed, pooled mean latency over the rule's: 0.78, 0.78, 1.00, 1.00, 1.00. In the 4 windows at realised load >= 1, the mean batch size is 16.0 for the frozen rule and 31.9, 31.9, 16.0, 16.0, 16.0 for the 5 PPO seeds. These windows lie outside the loads at which the rules were tuned and the policies trained.
 <!-- END GENERATED: report-replication-exploratory -->
 
+<!-- BEGIN GENERATED: report-replication-posthoc-cap -->
+**Post-hoc check (added after the results were seen; replication pre-registration, Deviation 2; exploratory, no verdict).** Every week-scaled condition whose interval lies entirely below zero, single-stage only, was simulated again on the same windows with the frozen rule, the same family's rule with the largest cap (greedy, cap 32) and the five frozen seeds. Checked: single, conv, load 0.7; pipeline conditions not checked: none.
+
+single, conv, load 0.7, 14 week-scaled windows, 4 of them at realised load >= 1. The re-runs of the frozen rule and of the seeds equal the stored runs exactly.
+
+| Policy | Pooled mean latency | Over frozen rule | Over cap-32 rule | Mean batch size, windows at load >= 1 | Mean batch size, other windows |
+|---|---|---|---|---|---|
+| frozen rule (greedy, cap 16) | 62,092 ms | 1.000 | 1.284 | 16.0 | 2.29 |
+| greedy, cap 32 | 48,370 ms | 0.779 | 1.000 | 31.9 | 2.29 |
+| PPO seed 1 | 48,370 ms | 0.779 | 1.000 | 31.9 | 2.29 |
+| PPO seed 2 | 48,385 ms | 0.779 | 1.000 | 31.9 | 2.29 |
+| PPO seed 3 | 62,092 ms | 1.000 | 1.284 | 16.0 | 2.29 |
+| PPO seed 4 | 62,092 ms | 1.000 | 1.284 | 16.0 | 2.29 |
+| PPO seed 5 | 62,091 ms | 1.000 | 1.284 | 16.0 | 2.29 |
+
+- Cap-32 rule against the frozen rule: -22.1% [-23.0, -21.3].
+- PPO (five seeds) against the frozen rule: -8.8% [-18.0, -0.0].
+- PPO (five seeds) against the cap-32 rule: **+17.0% [+5.6, +28.7]**. The advantage over the frozen rule disappears with cap 32 and reverses: it came from the frozen rule's cap, and the cap-32 rule does better than the learned policy.
+<!-- END GENERATED: report-replication-posthoc-cap -->
+
 
 ## Limitations
 
 <!-- BEGIN GENERATED: report-limitations -->
-- **One hour of one day.** The traces cover 0.97 h (conversation) and 0.95 h (code) of a single day. Nothing here speaks to daily cycles, other days or other services.
-- **The test split is light.** Its arrival rate is below the train split's, and the load scaling is fixed on train, so the realised test load on the conversation trace is 0.35 at nominal 0.5, 0.49 at nominal 0.7, 0.63 at nominal 0.9. The registered test never puts the system into overload; the stress test in the exploratory section is the only evidence at realised loads of 0.7 and 0.9.
+- **One hour of one day.** The traces cover 0.97 h (conversation) and 0.95 h (code) of a single day. Nothing in the 2023 study speaks to daily cycles, other days or other services. The 2024 replication (section above) covers 14 one-hour windows on 7 days per trace; it is still the same service, the same simulator and one week of 2024 data.
+- **The test split is light.** Its arrival rate is below the train split's, and the load scaling is fixed on train, so the realised test load on the conversation trace is 0.35 at nominal 0.5, 0.49 at nominal 0.7, 0.63 at nominal 0.9. The registered test never puts the system into overload; within the 2023 study the stress test in the exploratory section is the only evidence at realised loads of 0.7 and 0.9. In the 2024 replication every window is scaled by its own rate, so its realised load equals the nominal load (up to 0.9); it is still the same service, the same simulator and one week of 2024 data.
 - **The code trace's test split has 751 requests** (realised load 0.10 at nominal 0.3, 0.17 at nominal 0.5, 0.24 at nominal 0.7, 0.31 at nominal 0.9). Its P99 rests on a handful of requests and its intervals are wide.
 - **Processing-time model.** Parameters are fitted to NVIDIA's published BERT measurements on a T4 from 2020 (TensorFlow 20.06 container), batch sizes 1 to 8. Batch sizes above 8 (up to 32) are a linear extrapolation. A post-hoc CPU measurement (section above) supports linearity in batch size up to 32 (extrapolation error at most 3.2%) but shows the `batch x length` form extrapolating with an error of up to 10.7%. On A100 and H100 NVL GPUs (FP16, eager PyTorch) the time stays nearly constant up to an onset of a few thousand tokens per batch and then grows roughly linearly with the batch, so a fit on batch <= 8 misses larger batches by up to 77% (section above). Neither check was done on a T4, so the T4 parameters above batch size 8 remain unchecked, and the GPU check shows that the shape of the curve depends on the hardware and software.
 - **What the simulator leaves out.** No GPU memory limit (in the GPU check, peak memory at batch 64 was at most 1.4 GiB), no step-like changes of processing time (past the onset, the GPU check found small steps, within 10% of a straight line), no random variation of processing time, one model instance per stage, and an illustrative pipeline rather than a measured one.

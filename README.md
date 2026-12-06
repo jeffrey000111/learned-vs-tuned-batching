@@ -34,6 +34,10 @@ post-hoc, exploratory presentation; the pre-registered verdicts are in
 **Scope and data limits.** Arrival times come from about 1 hour of one day of an LLM-service trace; the test split is lighter than its nominal load (realised load 0.63 at nominal 0.9 on the conversation trace) and the code trace's test split has only 751 requests; the processing-time model describes whole-batch inference of an encoder model and is a linear extrapolation above batch size 8. The result is for DQN and PPO with a budget of 300,000 decisions per run.
 <!-- END GENERATED: report-conclusion -->
 
+<!-- BEGIN GENERATED: readme-replication -->
+**2024 replication.** A separate pre-registered replication on one week of the 2024 trace reproduced the primary result (PPO against the rule +233.1% [+2.5, +606.4], "RL worse"); RL was better in none of 32 pooled comparisons, and the one exploratory exception reversed against the same rule family with cap 32. Details in [REPORT.md](REPORT.md).
+<!-- END GENERATED: readme-replication -->
+
 Full results, the pre-registered protocol and its deviations, exploratory
 analyses and limitations: **[REPORT.md](REPORT.md)**.
 
