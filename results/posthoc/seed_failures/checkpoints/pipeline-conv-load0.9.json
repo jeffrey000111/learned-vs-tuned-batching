@@ -1,0 +1,1042 @@
+{
+  "condition": "pipeline-conv-load0.9",
+  "algorithm": "ppo",
+  "exploratory": true,
+  "seeds": {
+    "1": {
+      "checkpoints": [
+        {
+          "steps": 30000,
+          "dev_mean_latency_s": 2.0550231220199753,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.977328431372549,
+            0.0,
+            0.5666337611056268
+          ],
+          "mean_batch_size_by_stage": [
+            16.042471042471043,
+            15.503731343283581,
+            9.464692482915718
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.9274305767637682,
+            0.4261781824475444,
+            0.02632035820938945
+          ]
+        },
+        {
+          "steps": 60000,
+          "dev_mean_latency_s": 21.916768601496535,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6367589634362797,
+            0.0,
+            0.7604635074368731
+          ],
+          "mean_batch_size_by_stage": [
+            1.0151478133398486,
+            1.0572519083969465,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.133799084853086,
+            19.118955347839094,
+            1.577790055360313
+          ]
+        },
+        {
+          "steps": 90000,
+          "dev_mean_latency_s": 8.208318401246958,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.9780747728860937,
+            0.7942583732057417,
+            0.9878580035221058
+          ],
+          "mean_batch_size_by_stage": [
+            16.55378486055777,
+            24.156976744186046,
+            31.717557251908396
+          ],
+          "mean_queue_delay_s_by_stage": [
+            2.1559745912837345,
+            2.192116075337479,
+            2.617012714678693
+          ]
+        },
+        {
+          "steps": 120000,
+          "dev_mean_latency_s": 7.643753534785855,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.9682284694332887,
+            0.7401129943502824,
+            0.9841721163870724
+          ],
+          "mean_batch_size_by_stage": [
+            11.67134831460674,
+            18.065217391304348,
+            24.880239520958085
+          ],
+          "mean_queue_delay_s_by_stage": [
+            2.0021170863711375,
+            2.081814517241451,
+            2.392244891394685
+          ]
+        },
+        {
+          "steps": 150000,
+          "dev_mean_latency_s": 5.923275293723685,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.9046849757673667,
+            0.08195121951219513,
+            0.9883418527486324
+          ],
+          "mean_batch_size_by_stage": [
+            3.9124293785310735,
+            4.415515409139213,
+            31.96153846153846
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.4656185299995164,
+            1.767231431074872,
+            2.187381578276254
+          ]
+        },
+        {
+          "steps": 180000,
+          "dev_mean_latency_s": 3.7364212255586065,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6438537230136584,
+            0.0,
+            0.9721728833629366
+          ],
+          "mean_batch_size_by_stage": [
+            1.71340206185567,
+            5.403120936280884,
+            14.73404255319149
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.38939709707118025,
+            0.8396120382513061,
+            2.0624319731699354
+          ]
+        },
+        {
+          "steps": 210000,
+          "dev_mean_latency_s": 3.4107196558608095,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.7141089108910891,
+            0.10245901639344263,
+            0.9125402696575587
+          ],
+          "mean_batch_size_by_stage": [
+            1.9985569985569986,
+            6.324200913242009,
+            5.6684856753069575
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.294013164252664,
+            0.9961740367310619,
+            1.6762229102200454
+          ]
+        },
+        {
+          "steps": 240000,
+          "dev_mean_latency_s": 6.602569275878309,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.9366621682411156,
+            0.7922535211267606,
+            0.9756669598358253
+          ],
+          "mean_batch_size_by_stage": [
+            5.901988636363637,
+            23.47457627118644,
+            16.686746987951807
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.0391848807398028,
+            2.107256699155699,
+            2.3715735433281746
+          ]
+        },
+        {
+          "steps": 270000,
+          "dev_mean_latency_s": 6.611806838554546,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.9325608762559972,
+            0.8007075471698113,
+            0.9727400280617359
+          ],
+          "mean_batch_size_by_stage": [
+            5.577181208053691,
+            24.585798816568047,
+            15.275735294117647
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.1251038657603707,
+            2.1183911270531803,
+            2.283808363011754
+          ]
+        },
+        {
+          "steps": 300000,
+          "dev_mean_latency_s": 1.5508825206068049,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.3015232974910394,
+            0.0,
+            0.49237368922783603
+          ],
+          "mean_batch_size_by_stage": [
+            1.3325849903784477,
+            6.021739130434782,
+            1.9507042253521127
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.03157218219077485,
+            0.48777891729018524,
+            0.5631088541968429
+          ]
+        }
+      ],
+      "retrained_selected_test_mean_latency_s": 0.16199423329574306,
+      "recorded_test_mean_latency_s": 0.16199423329574306,
+      "test_identical": true
+    },
+    "2": {
+      "checkpoints": [
+        {
+          "steps": 30000,
+          "dev_mean_latency_s": 23.237380473778263,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.645602049530316,
+            0.0009668842156151801,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0012048192771084,
+            1.0053230099201549,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.2940933640816964,
+            22.874965630481167,
+            0.0001288234368231049
+          ]
+        },
+        {
+          "steps": 60000,
+          "dev_mean_latency_s": 20.245305267376292,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.002412545235223,
+            1.0758674262040393,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.010720955596200147,
+            20.122474193456984,
+            0.011670688448257098
+          ]
+        },
+        {
+          "steps": 90000,
+          "dev_mean_latency_s": 1.0633085909843376,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0021707670043416,
+            5.995670995670996,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.010732117105977707,
+            0.5446290534023583,
+            0.10456370607889322
+          ]
+        },
+        {
+          "steps": 120000,
+          "dev_mean_latency_s": 17.566337103556435,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6963249516441006,
+            0.0,
+            0.9228035950672333
+          ],
+          "mean_batch_size_by_stage": [
+            1.2029530978575564,
+            1.5411721068249258,
+            3.75
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.9391548548183242,
+            13.296589397222467,
+            1.8944128074675082
+          ]
+        },
+        {
+          "steps": 150000,
+          "dev_mean_latency_s": 21.260929325910947,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6403771589707438,
+            0.0,
+            0.9538696149447198
+          ],
+          "mean_batch_size_by_stage": [
+            1.0181328105856409,
+            1.318629006664551,
+            5.723140495867769
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.6565610252983556,
+            17.179728846556802,
+            2.0435800912832254
+          ]
+        },
+        {
+          "steps": 180000,
+          "dev_mean_latency_s": 24.320310804349518,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.9465235899255054,
+            0.0,
+            0.9849007521348188
+          ],
+          "mean_batch_size_by_stage": [
+            6.890547263681592,
+            1.0465994962216625,
+            15.561797752808989
+          ],
+          "mean_queue_delay_s_by_stage": [
+            2.0928069082281797,
+            19.57099595337124,
+            2.089141737587639
+          ]
+        },
+        {
+          "steps": 210000,
+          "dev_mean_latency_s": 8.960700718361801,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.926488562947442,
+            0.0,
+            0.9553713472326886
+          ],
+          "mean_batch_size_by_stage": [
+            4.934679334916865,
+            2.790463398253862,
+            7.795497185741088
+          ],
+          "mean_queue_delay_s_by_stage": [
+            2.02779718246842,
+            3.7386541084717817,
+            2.211384729517869
+          ]
+        },
+        {
+          "steps": 240000,
+          "dev_mean_latency_s": 3.2709995658518896,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.632580787959274,
+            0.0,
+            0.7090509344082081
+          ],
+          "mean_batch_size_by_stage": [
+            1.0012048192771084,
+            5.488771466314399,
+            1.308249370277078
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.49196414172795977,
+            0.21844376893644335,
+            2.1434585887278024
+          ]
+        },
+        {
+          "steps": 270000,
+          "dev_mean_latency_s": 3.0362562116684675,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.4680201495954816,
+            0.0,
+            0.7078296447833364
+          ],
+          "mean_batch_size_by_stage": [
+            1.1922525107604016,
+            6.021739130434782,
+            1.3224061107574794
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.2983429544347665,
+            0.2333422425961336,
+            2.035488124627943
+          ]
+        },
+        {
+          "steps": 300000,
+          "dev_mean_latency_s": 2.231807646161629,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.28081023454157783,
+            0.0,
+            0.6478217188784364
+          ],
+          "mean_batch_size_by_stage": [
+            1.2318410910168989,
+            6.021739130434782,
+            1.0775414937759336
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.030307406631844374,
+            0.48947530117643234,
+            1.2768432238431267
+          ]
+        }
+      ],
+      "retrained_selected_test_mean_latency_s": 0.16270335349052428,
+      "recorded_test_mean_latency_s": 0.16270335349052428,
+      "test_identical": true
+    },
+    "3": {
+      "checkpoints": [
+        {
+          "steps": 30000,
+          "dev_mean_latency_s": 3.658855138123626,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.8570622106808174,
+            0.24891461649782923,
+            0.8792344497607656
+          ],
+          "mean_batch_size_by_stage": [
+            3.2819905213270144,
+            8.00578034682081,
+            3.292393026941363
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.6005566093270233,
+            0.6601494695877339,
+            1.8696898778899744
+          ]
+        },
+        {
+          "steps": 60000,
+          "dev_mean_latency_s": 1.700146094246407,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.41474915126367407,
+            0.0,
+            0.5041539134236992
+          ],
+          "mean_batch_size_by_stage": [
+            1.3390267483080889,
+            6.021739130434782,
+            1.2213403880070546
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.25255970685507745,
+            0.26479818507834835,
+            0.7252761157112991
+          ]
+        },
+        {
+          "steps": 90000,
+          "dev_mean_latency_s": 3.37507444487453,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.3923430776079537,
+            0.0,
+            0.7730675650383679
+          ],
+          "mean_batch_size_by_stage": [
+            1.0146520146520146,
+            6.021739130434782,
+            1.71340206185567
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.25022711614661836,
+            0.29170279277086325,
+            2.32732623758882
+          ]
+        },
+        {
+          "steps": 120000,
+          "dev_mean_latency_s": 3.450353897921033,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6527311931001437,
+            0.0,
+            0.9873563218390805
+          ],
+          "mean_batch_size_by_stage": [
+            1.4332528458088996,
+            6.137370753323486,
+            31.477272727272727
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.2213966059662465,
+            0.29216795349584207,
+            2.2324499649691742
+          ]
+        },
+        {
+          "steps": 150000,
+          "dev_mean_latency_s": 2.9677290751428713,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.3240223463687151,
+            0.0,
+            0.9866577078133999
+          ],
+          "mean_batch_size_by_stage": [
+            1.009965969859018,
+            6.021739130434782,
+            29.892086330935253
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.20113379831077638,
+            0.33558838162716176,
+            1.771240149087005
+          ]
+        },
+        {
+          "steps": 180000,
+          "dev_mean_latency_s": 2.9923403357179557,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.2386297658215599,
+            0.0,
+            0.9875
+          ],
+          "mean_batch_size_by_stage": [
+            1.056176919166243,
+            6.021739130434782,
+            31.96153846153846
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.08887896964301757,
+            0.44278912765743683,
+            1.7964218568795964
+          ]
+        },
+        {
+          "steps": 210000,
+          "dev_mean_latency_s": 3.11069256977278,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.25651672433679357,
+            0.0,
+            0.9874855602618405
+          ],
+          "mean_batch_size_by_stage": [
+            1.2891715792739684,
+            6.021739130434782,
+            31.96153846153846
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.01864925434818654,
+            0.5021744358186941,
+            1.9150919017647452
+          ]
+        },
+        {
+          "steps": 240000,
+          "dev_mean_latency_s": 3.45010571473751,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.29670103092783506,
+            0.0,
+            0.9875084078024406
+          ],
+          "mean_batch_size_by_stage": [
+            1.218117854001759,
+            6.021739130434782,
+            31.96153846153846
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.039486616504061774,
+            0.47990054793959397,
+            2.254537656115756
+          ]
+        },
+        {
+          "steps": 270000,
+          "dev_mean_latency_s": 3.463649929136852,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.3199124726477024,
+            0.0,
+            0.9875060067275349
+          ],
+          "mean_batch_size_by_stage": [
+            1.3368725868725868,
+            6.021739130434782,
+            31.96153846153846
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.029758099523400465,
+            0.4857030677746475,
+            2.268049261128817
+          ]
+        },
+        {
+          "steps": 300000,
+          "dev_mean_latency_s": 3.463649929136852,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.9875060067275349
+          ],
+          "mean_batch_size_by_stage": [
+            1.1088871096877502,
+            6.021739130434782,
+            31.96153846153846
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.006790368046105703,
+            0.5237837095046499,
+            2.268049261128817
+          ]
+        }
+      ],
+      "retrained_selected_test_mean_latency_s": 0.17083770260326295,
+      "recorded_test_mean_latency_s": 0.17083770260326295,
+      "test_identical": true
+    },
+    "4": {
+      "checkpoints": [
+        {
+          "steps": 30000,
+          "dev_mean_latency_s": 7.291726359573571,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6454416459737495,
+            0.8153846153846154,
+            0.985512920908379
+          ],
+          "mean_batch_size_by_stage": [
+            1.0392696348174086,
+            24.732142857142858,
+            28.074324324324323
+          ],
+          "mean_queue_delay_s_by_stage": [
+            1.6045463621590772,
+            2.184462583336865,
+            2.4653724230258853
+          ]
+        },
+        {
+          "steps": 60000,
+          "dev_mean_latency_s": 10.263644682732743,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.8377090535363917,
+            0.0,
+            0.7600171232876712
+          ],
+          "mean_batch_size_by_stage": [
+            2.3920552677029363,
+            2.1595634095634098,
+            1.4823403496254013
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.3219834702143222,
+            8.282804323654425,
+            1.2470107632659235
+          ]
+        },
+        {
+          "steps": 90000,
+          "dev_mean_latency_s": 9.28998612365937,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.37309486780715395,
+            0.0,
+            0.69097762845202
+          ],
+          "mean_batch_size_by_stage": [
+            1.030761597618457,
+            2.2779605263157894,
+            1.101829753381066
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.04363700272532345,
+            8.219620508072452,
+            0.8363790634488422
+          ]
+        },
+        {
+          "steps": 120000,
+          "dev_mean_latency_s": 20.129604237151867,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0178833904948554,
+            1.0706003607317702,
+            1.0664784394250513
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.009890703331215363,
+            20.028799812860363,
+            0.0014882441203369406
+          ]
+        },
+        {
+          "steps": 150000,
+          "dev_mean_latency_s": 18.39702094368382,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.46630923054629764
+          ],
+          "mean_batch_size_by_stage": [
+            1.1697635135135136,
+            1.1290760869565217,
+            1.128156394243823
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.005066530414944894,
+            18.174328164233994,
+            0.09862666671478902
+          ]
+        },
+        {
+          "steps": 180000,
+          "dev_mean_latency_s": 9.46552849571161,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.008921542902125426,
+            0.0,
+            0.6051062984303597
+          ],
+          "mean_batch_size_by_stage": [
+            1.1000794281175537,
+            2.150621118012422,
+            1.0452830188679245
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.007803644974276097,
+            9.245445914655509,
+            0.08820504812996414
+          ]
+        },
+        {
+          "steps": 210000,
+          "dev_mean_latency_s": 10.017308698224252,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.8016356201726488,
+            0.0,
+            0.8355366698142902
+          ],
+          "mean_batch_size_by_stage": [
+            1.9033440219880897,
+            2.2065852363250134,
+            1.9880382775119618
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.563542580347745,
+            8.031043643296524,
+            1.2727271171311232
+          ]
+        },
+        {
+          "steps": 240000,
+          "dev_mean_latency_s": 10.797483715957046,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.8027618788043972,
+            0.0,
+            0.8410446071401615
+          ],
+          "mean_batch_size_by_stage": [
+            1.9138645785352373,
+            2.1318624935864547,
+            1.9729344729344729
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.5339283581358589,
+            8.809158968377192,
+            1.3193608792731157
+          ]
+        },
+        {
+          "steps": 270000,
+          "dev_mean_latency_s": 10.97664938876089,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.7976256724169912,
+            0.0,
+            0.8469287283193213
+          ],
+          "mean_batch_size_by_stage": [
+            1.9042163153070577,
+            2.0942540322580645,
+            2.0559129143988124
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.22476161845945963,
+            9.389584121569824,
+            1.2396810592297987
+          ]
+        },
+        {
+          "steps": 300000,
+          "dev_mean_latency_s": 11.713837778296355,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.8014080643686569,
+            0.0,
+            0.8493647912885662
+          ],
+          "mean_batch_size_by_stage": [
+            1.9129834254143647,
+            2.0984848484848486,
+            2.085843373493976
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.5061518810193922,
+            9.10637956789557,
+            1.9764531114800643
+          ]
+        }
+      ],
+      "retrained_selected_test_mean_latency_s": 2.5242240411648753,
+      "recorded_test_mean_latency_s": 2.5242240411648753,
+      "test_identical": true
+    },
+    "5": {
+      "checkpoints": [
+        {
+          "steps": 30000,
+          "dev_mean_latency_s": 19.272881671378716,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0193817468105986,
+            1.1038788522848033,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.009837189205570541,
+            19.16600153175858,
+            0.0070474115842362114
+          ]
+        },
+        {
+          "steps": 60000,
+          "dev_mean_latency_s": 19.95539135836018,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0094752186588922,
+            1.08203125,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.010441208367750462,
+            19.86192141639917,
+            0.0035562888134786225
+          ]
+        },
+        {
+          "steps": 90000,
+          "dev_mean_latency_s": 20.411809981994807,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0129205265724037,
+            1.073643410852713,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.010270870135403787,
+            20.321339385760126,
+            0.0029800070980743735
+          ]
+        },
+        {
+          "steps": 120000,
+          "dev_mean_latency_s": 9.831774798005815,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0153958944281525,
+            2.0775,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.010104547007800746,
+            9.701339439827743,
+            0.012442627560167722
+          ]
+        },
+        {
+          "steps": 150000,
+          "dev_mean_latency_s": 19.623634425722877,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.007879656160458453
+          ],
+          "mean_batch_size_by_stage": [
+            1.0231470081260774,
+            1.085706819963418,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.009628780444174336,
+            19.523048229439357,
+            0.005797846915162112
+          ]
+        },
+        {
+          "steps": 180000,
+          "dev_mean_latency_s": 4.035904104447046,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0228951255539143,
+            3.9913544668587897,
+            1.0236511456023651
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.009622260087976989,
+            3.8577583707531784,
+            0.022500375391694603
+          ]
+        },
+        {
+          "steps": 210000,
+          "dev_mean_latency_s": 20.634450047193372,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mean_batch_size_by_stage": [
+            1.0178833904948554,
+            1.0689477746333933,
+            1.0
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.009898563855884439,
+            20.547882996068534,
+            0.0020225709729236254
+          ]
+        },
+        {
+          "steps": 240000,
+          "dev_mean_latency_s": 20.67694634954308,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.11600681140911026
+          ],
+          "mean_batch_size_by_stage": [
+            1.017634092578986,
+            1.0651115098692643,
+            1.0004815795810258
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.009909222319344746,
+            20.580195830562953,
+            0.007874547640325118
+          ]
+        },
+        {
+          "steps": 270000,
+          "dev_mean_latency_s": 21.222029948190634,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.0,
+            0.0,
+            0.14854329093147312
+          ],
+          "mean_batch_size_by_stage": [
+            1.009230021860578,
+            1.048183652875883,
+            1.0012048192771084
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.010447411775692701,
+            21.124436920788877,
+            0.013673864157957873
+          ]
+        },
+        {
+          "steps": 300000,
+          "dev_mean_latency_s": 22.564465726144963,
+          "matches_recorded_dev_curve": true,
+          "wait_share_by_stage": [
+            0.6443191673894189,
+            0.0,
+            0.7777598624099753
+          ],
+          "mean_batch_size_by_stage": [
+            1.0131675201170447,
+            1.0526982518368382,
+            1.0048367593712213
+          ],
+          "mean_queue_delay_s_by_stage": [
+            0.6987625488133091,
+            20.62497823330591,
+            1.1594619954144358
+          ]
+        }
+      ],
+      "retrained_selected_test_mean_latency_s": 0.16199423329574306,
+      "recorded_test_mean_latency_s": 0.16199423329574306,
+      "test_identical": true
+    }
+  }
+}

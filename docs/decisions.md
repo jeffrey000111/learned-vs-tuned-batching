@@ -370,3 +370,25 @@ and then rises roughly linearly, in small steps. A two-parameter fit on
 batch sizes up to 8 therefore underestimates larger batches badly on these
 GPUs. The shape of the curve depends on the hardware and the software; the
 T4 parameters above batch size 8 remain untested.
+
+## D19. Post-hoc analysis of failed seeds
+
+**Decision.** For the conditions with failed seeds, every seed of the best
+RL algorithm is re-trained only to record training, and the analysis uses
+the frozen checkpoints (pre-registration, Deviation 5, part 1). A re-trained
+run counts only if it reproduces the recorded run exactly.
+
+**Why.** The registered runs logged dev latency every 30,000 decisions and
+nothing else: no episode rewards, no actions, no intermediate checkpoints.
+Training on one CPU thread with a fixed seed is deterministic, so a re-run
+recovers that information without changing any policy. `train_run` gained
+an optional callback for this; without it the code path is unchanged.
+
+**What it showed** (generated numbers in REPORT.md): failed seeds hold
+requests at one stage, where the rules almost never wait, and the queue
+builds there; most of them had no good checkpoint at any point in training.
+Normal seeds were also unstable and were rescued by dev selection. The dev
+split separated failed from normal seeds; the training reward did not.
+Keeping the best of three or more seeds by dev removes failures but leaves
+the learned policy no better than the rule. Why training produced these
+policies was not determined.

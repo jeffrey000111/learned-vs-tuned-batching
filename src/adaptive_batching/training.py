@@ -110,10 +110,15 @@ def evaluate_model(
     return summarize(run(split, scenario, policy), slo_s=scenario.slo_s).to_dict()
 
 
-def train_run(spec: RunSpec) -> dict[str, Any]:
-    """Train one run, write its record and best checkpoint, return the record."""
+def train_run(spec: RunSpec, extra_callback: Any = None) -> dict[str, Any]:  # noqa: ANN401
+    """Train one run, write its record and best checkpoint, return the record.
+
+    ``extra_callback`` (an SB3 callback) runs after the dev checkpointing at
+    every step; it is used only by post-hoc analyses to log training and must
+    not draw random numbers, so that a re-run reproduces the original run.
+    """
     import torch
-    from stable_baselines3.common.callbacks import BaseCallback
+    from stable_baselines3.common.callbacks import BaseCallback, CallbackList
 
     torch.set_num_threads(1)
     condition = BY_ID[spec.condition_id]
@@ -152,7 +157,10 @@ def train_run(spec: RunSpec) -> dict[str, Any]:
                     self.model.save(str(model_path))
             return True
 
-    model.learn(total_timesteps=spec.total_steps, callback=DevCheckpoint())
+    callback = DevCheckpoint()
+    if extra_callback is not None:
+        callback = CallbackList([callback, extra_callback])
+    model.learn(total_timesteps=spec.total_steps, callback=callback)
     train_seconds = time.time() - started
 
     selected = load_model(spec.algorithm, model_path)

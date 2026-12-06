@@ -12,6 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from adaptive_batching.experiment import (
     ABLATION_BASE,
     ABLATION_LEN128,
@@ -671,9 +673,203 @@ def real_latency_gpu() -> str:
     )
 
 
+def _seed_summary() -> dict[str, Any]:
+    return read("results/posthoc/seed_failures/summary.json")
+
+
+def seed_failures_tables() -> str:
+    """Tables for "Why some seeds fail" (Deviation 5, part 1)."""
+    summary = _seed_summary()
+    by_id = {c.id: c for c in ALL}
+    v = summary["verification"]
+    if not all(v[k] for k in ("dev_curve_identical", "selected_metrics_identical",
+                              "test_identical", "checkpoint_dev_matches_curve",
+                              "frozen_policies_reproduce_test")):
+        raise ValueError("a re-trained or re-simulated run does not reproduce the recorded one")
+    out = (
+        f"**Reproduction.** All {v['retrained_runs']} re-trained runs reproduced the recorded "
+        f"runs exactly (dev curve, selected checkpoint, train and dev metrics, test mean "
+        f"latency), and the frozen policies reproduced their recorded test results.\n\n"
+    )
+    rows = []
+    for cid in summary["conditions"]:
+        det = summary["detectability"][cid]
+        pc = summary["per_condition"][cid]
+        for seed_row, d in zip(pc["seeds"], det["seeds"], strict=True):
+            first = seed_row["first_checkpoint_above_2x_rule_on_dev"]
+            rows.append([
+                label(by_id[cid]), str(seed_row["seed"]),
+                "**failed**" if seed_row["failed"] else "normal",
+                f"{d['dev_ratio']:.2f}", f"{d['train_ratio']:.2f}",
+                f"{d['late_training_reward_per_decision']:.3f}",
+                f"{seed_row['selected_checkpoint_steps'] // 1000}k",
+                f"{seed_row['checkpoints_above_2x_rule_on_dev']} of 10"
+                + (f" (first {first // 1000}k)" if first else ""),
+            ])
+    out += "Training and what was visible before test (ratios are to the strongest rule):\n\n"
+    out += table(
+        ["Condition", "Seed", "Test", "Dev ratio", "Train ratio",
+         "Reward per decision, last 30k decisions", "Selected checkpoint",
+         "Checkpoints above 2x rule on dev"],
+        rows,
+    )
+    rows = []
+    for cid in summary["conditions"]:
+        pc = summary["per_condition"][cid]
+
+        def cells(name: str, info: dict[str, Any], where: str = label(by_id[cid])) -> list[str]:
+            stages = info["per_stage"]
+            return [
+                where, name, ms(info["mean_latency_s"]),
+                " / ".join(f"{s['mean_batch_size']:.1f}" for s in stages),
+                " / ".join(f"{100 * s['wait_share']:.0f}%" for s in stages),
+                " / ".join(ms(s["mean_queue_delay_s"]) for s in stages),
+                " / ".join(str(s["max_queue_len"]) for s in stages),
+            ]
+
+        rows.append(cells("rule", pc["rule"]["test"]))
+        for seed_row in pc["seeds"]:
+            name = f"seed {seed_row['seed']}" + (" (failed)" if seed_row["failed"] else "")
+            rows.append(cells(name, seed_row["test"]))
+    out += "\nBehaviour on the test split, per stage (stage 1 / 2 / 3):\n\n"
+    out += table(
+        ["Condition", "Policy", "Mean latency (ms)", "Mean batch size", "Decisions that wait",
+         "Mean queueing delay (ms)", "Longest queue"],
+        rows,
+    )
+    rows = []
+    for c in ALL:
+        info = summary["best_of_k"][c.id]
+        by_k = info["by_k"]
+        rows.append(
+            [label(c), info["algorithm"].upper(),
+             f"{sum(info['failed_by_seed'])} of {len(info['failed_by_seed'])}"]
+            + [f"{r['expected_test_ratio']:.2f} / {r['worst_test_ratio']:.2f}" for r in by_k]
+            + [f"{info['mean_training_seconds_per_run']:.0f}",
+               f"{info['rule_search_seconds']:.0f}"]
+        )
+    out += (
+        "\nTrain k seeds and keep the one with the lowest dev mean latency: test mean "
+        "latency of the kept seed over the rule's, expected / worst over all subsets of k of "
+        "the five seeds. Training cost is k runs.\n\n"
+    )
+    out += table(
+        ["Condition", "Algorithm", "Failed seeds"]
+        + [f"k={r['k']}" for r in next(iter(summary["best_of_k"].values()))["by_k"]]
+        + ["Seconds per training run", "Seconds for the rule search"],
+        rows,
+    )
+    return out
+
+
+def seed_failures_findings() -> str:
+    """Findings of "Why some seeds fail", each computed from summary.json."""
+    summary = _seed_summary()
+    by_id = {c.id: c for c in ALL}
+    conds = summary["conditions"]
+    failed_rows, normal_rows = [], []
+    for cid in conds:
+        rule = summary["per_condition"][cid]["rule"]["test"]["per_stage"]
+        for seed_row in summary["per_condition"][cid]["seeds"]:
+            (failed_rows if seed_row["failed"] else normal_rows).append((cid, seed_row, rule))
+    rule_waits = max(st["wait_share"] for cid in conds
+                     for st in summary["per_condition"][cid]["rule"]["test"]["per_stage"])
+
+    stage_rows = []
+    for cid, seed_row, rule in failed_rows:
+        stages = seed_row["test"]["per_stage"]
+        worst = max(range(len(stages)),
+                    key=lambda i: stages[i]["mean_queue_delay_s"] - rule[i]["mean_queue_delay_s"])
+        st, rs = stages[worst], rule[worst]
+        stage_rows.append([
+            label(by_id[cid]), str(seed_row["seed"]), str(worst + 1),
+            f"{ms(st['mean_queue_delay_s'])} ({ms(rs['mean_queue_delay_s'])})",
+            f"{100 * st['wait_share']:.0f}% ({100 * rs['wait_share']:.0f}%)",
+            f"{st['mean_batch_size']:.1f} ({rs['mean_batch_size']:.1f})",
+            f"{st['forced_dispatches']}",
+        ])
+    heavy = 0.5
+    failed_heavy = sum(max(st["wait_share"] for st in r["test"]["per_stage"]) > heavy
+                       for _, r, _ in failed_rows)
+    normal_heavy = sum(max(st["wait_share"] for st in r["test"]["per_stage"]) > heavy
+                       for _, r, _ in normal_rows)
+
+    no_good = sum(r["checkpoints_above_2x_rule_on_dev"] == 10 for _, r, _ in failed_rows)
+    normal_all_bad = sum(r["checkpoints_above_2x_rule_on_dev"] == 10 for _, r, _ in normal_rows)
+    normal_bad_some = sum(r["checkpoints_above_2x_rule_on_dev"] > 0 for _, r, _ in normal_rows)
+    ratios = {True: [], False: []}
+    for cid in conds:
+        ck = read(f"results/posthoc/seed_failures/checkpoints/{cid}.json")
+        rule_dev = summary["per_condition"][cid]["rule"]["dev"]["mean_latency_s"]
+        for info in ck["seeds"].values():
+            for p in info["checkpoints"]:
+                ratios[max(p["wait_share_by_stage"]) > 0.9].append(
+                    p["dev_mean_latency_s"] / rule_dev)
+    det = summary["detectability"]
+    sep = {key: sum(det[c][key]["failed_all_worse_than_every_normal_seed"] for c in conds)
+           for key in ("dev_ratio", "train_ratio", "late_training_reward_per_decision")}
+    screen = {k: sum(det[c]["dev_screen_2x"][k] for c in conds)
+              for k in ("flagged", "flagged_and_failed", "failed")}
+    bok = summary["best_of_k"]
+    k_safe = min(k for k in range(1, NUM_SEEDS + 1) if all(
+        bok[c.id]["by_k"][k - 1]["share_of_subsets_picking_a_failed_seed"] == 0 for c in ALL))
+    at_k5 = [bok[c.id]["by_k"][-1]["expected_test_ratio"] for c in ALL]
+    k2_bad = [c for c in ALL if bok[c.id]["by_k"][1]["share_of_subsets_picking_a_failed_seed"]]
+    run_s = [bok[c.id]["mean_training_seconds_per_run"] for c in ALL]
+
+    # Wording below depends on these.
+    if not (rule_waits < 0.01 and failed_heavy >= len(failed_rows) - 1 and sep["dev_ratio"] == len(
+            conds) and sep["late_training_reward_per_decision"] == 0 and min(at_k5) > 0.99):
+        raise ValueError("the failed-seed text no longer matches the results")
+    single_label = ", ".join(label(c) for c in k2_bad)
+    return (
+        f"**Where the latency builds up.** The strongest rules almost never wait (at most "
+        f"{100 * rule_waits:.2f}% of the decisions at any stage on test). For each failed seed, "
+        f"the stage whose queueing delay exceeds the rule's most (rule in brackets):\n\n"
+        + table(["Condition", "Seed", "Stage", "Mean queueing delay (ms)", "Decisions that wait",
+                 "Mean batch size", "Waits overridden after a full SLO"], stage_rows)
+        + f"\n{failed_heavy} of the {len(failed_rows)} failed seeds wait on more than "
+        f"{100 * heavy:.0f}% of the decisions at some stage, and the queue at that stage grows "
+        f"while the other stages stay close to the rule's. Waiting is not specific to failed "
+        f"seeds: {normal_heavy} of the {len(normal_rows)} normal seeds also wait on more than "
+        f"{100 * heavy:.0f}% of the decisions at some stage without failing.\n\n"
+        f"**When in training.** Most failed seeds were bad from the first checkpoint on: "
+        f"{no_good} of {len(failed_rows)} had all ten checkpoints above twice the rule's dev "
+        f"mean latency, so dev selection had no good checkpoint to keep ({normal_all_bad} "
+        f"normal seed(s) also had none, yet stayed within twice the rule on the lighter test "
+        f"split). Normal seeds were also unstable: "
+        f"{normal_bad_some} of {len(normal_rows)} had at least one checkpoint above twice the "
+        f"rule on dev, and came out normal because dev selection kept their best "
+        f"checkpoint. Over all {len(ratios[True]) + len(ratios[False])} checkpoints, those that "
+        f"wait on more than 90% of the decisions at some stage had a median dev latency of "
+        f"{np.median(ratios[True]):.1f} times the rule's, the others "
+        f"{np.median(ratios[False]):.1f} times.\n\n"
+        f"**Could it be seen before test?** The dev mean latency put every failed seed above "
+        f"every normal seed of its condition in {sep['dev_ratio']} of {len(conds)} conditions; "
+        f"the train mean latency did so in {sep['train_ratio']}; the training reward over the "
+        f"last 30,000 decisions in {sep['late_training_reward_per_decision']}. A screen \"dev "
+        f"mean latency above twice the rule's\" flagged {screen['flagged']} seeds, "
+        f"{screen['flagged_and_failed']} of the {screen['failed']} failed ones. The training "
+        f"reward is measured on short episodes with random starts and backlogs and did not "
+        f"separate the failed seeds; a full simulation of the dev split did, although a fixed "
+        f"threshold of twice the rule's dev latency missed "
+        f"{screen['failed'] - screen['flagged_and_failed']} failed seed(s) and flagged "
+        f"{screen['flagged'] - screen['flagged_and_failed']} normal one(s).\n\n"
+        f"**Train k seeds, keep the best on dev.** With k = {k_safe} or more, no subset of "
+        f"seeds in any of the {len(ALL)} conditions kept a failed seed"
+        + (f" (with k = 2, only {single_label} could)" if k2_bad else "")
+        + f". It removes failures but does not make the learned policy better than the rule: "
+        f"with k = {NUM_SEEDS} the kept seed's test mean latency is {min(at_k5):.2f} to "
+        f"{max(at_k5):.2f} times the rule's. The cost is k training runs of "
+        f"{min(run_s):.0f} to {max(run_s):.0f} s each.\n"
+    )
+
+
 RENDERERS: dict[str, Callable[[], str]] = {
     "report-real-latency": real_latency,
     "report-real-latency-gpu": real_latency_gpu,
+    "report-seed-failures": seed_failures_tables,
+    "report-seed-failures-findings": seed_failures_findings,
     "report-conclusion": conclusion,
     "report-setup": setup,
     "report-primary-comparison": primary_comparison,

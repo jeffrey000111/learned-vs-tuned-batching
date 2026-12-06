@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: setup lint test docs legacy-repro sweep baselines train figures cpu-latency gpu-latency-fit check
+.PHONY: setup lint test docs legacy-repro sweep baselines train figures cpu-latency gpu-latency-fit seed-failures check
 
 setup:  ## create .venv (Python 3.10+) and install the package with dev extras
 	python3.10 -m venv .venv
@@ -53,6 +53,10 @@ figures:  ## figures that are drawn from results/ (no simulation)
 cpu-latency:  ## post-hoc: time bert-base-uncased on this CPU and fit the model (minutes)
 	$(PY) scripts/measure_cpu_latency.py
 	$(PY) scripts/fit_cpu_latency.py
+	$(PY) scripts/render_docs.py
+
+seed-failures:  ## post-hoc: re-train failed-seed conditions with logging and analyse (about an hour)
+	$(PY) scripts/seed_failures.py --stage all
 	$(PY) scripts/render_docs.py
 
 gpu-latency-fit:  ## post-hoc: fit and plot the GPU timings (measure on a GPU node first)

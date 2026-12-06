@@ -292,6 +292,139 @@ nothing is retrained or re-selected.
 RL tuning plus training took 21 times as long as the rule search (wall-clock seconds per process, measured with up to six processes in parallel, on one laptop CPU).
 <!-- END GENERATED: report-posthoc-cost -->
 
+### Why some seeds fail
+
+Added after all test evaluations (pre-registration, Deviation 5, part 1;
+[docs/decisions.md](docs/decisions.md), D19). It covers the conditions where
+at least one seed of the best RL algorithm failed (test mean latency above
+twice the strongest rule's). Each seed was re-trained with its registered
+settings to log training; the frozen policies themselves were not changed.
+
+<!-- BEGIN GENERATED: report-seed-failures-findings -->
+**Where the latency builds up.** The strongest rules almost never wait (at most 0.25% of the decisions at any stage on test). For each failed seed, the stage whose queueing delay exceeds the rule's most (rule in brackets):
+
+| Condition | Seed | Stage | Mean queueing delay (ms) | Decisions that wait | Mean batch size | Waits overridden after a full SLO |
+|---|---|---|---|---|---|---|
+| pipeline, conv, load 0.7 | 1 | 3 | 684 (2.4) | 83% (0%) | 1.0 (1.3) | 0 |
+| pipeline, conv, load 0.7 | 3 | 1 | 945 (3.6) | 95% (0%) | 3.5 (1.0) | 0 |
+| pipeline, conv, load 0.9 | 4 | 3 | 1661 (2.5) | 99% (0%) | 25.2 (1.7) | 57 |
+| pipeline, code, load 0.5 | 5 | 2 | 1509 (497) | 28% (0%) | 1.2 (4.0) | 3 |
+| pipeline, code, load 0.7 | 4 | 2 | 2542 (739) | 64% (0%) | 1.6 (5.8) | 10 |
+| pipeline, code, load 0.9 | 5 | 1 | 1855 (275) | 76% (0%) | 1.5 (1.7) | 4 |
+
+5 of the 6 failed seeds wait on more than 50% of the decisions at some stage, and the queue at that stage grows while the other stages stay close to the rule's. Waiting is not specific to failed seeds: 5 of the 19 normal seeds also wait on more than 50% of the decisions at some stage without failing.
+
+**When in training.** Most failed seeds were bad from the first checkpoint on: 5 of 6 had all ten checkpoints above twice the rule's dev mean latency, so dev selection had no good checkpoint to keep (1 normal seed(s) also had none, yet stayed within twice the rule on the lighter test split). Normal seeds were also unstable: 18 of 19 had at least one checkpoint above twice the rule on dev, and came out normal because dev selection kept their best checkpoint. Over all 250 checkpoints, those that wait on more than 90% of the decisions at some stage had a median dev latency of 4.8 times the rule's, the others 2.3 times.
+
+**Could it be seen before test?** The dev mean latency put every failed seed above every normal seed of its condition in 5 of 5 conditions; the train mean latency did so in 4; the training reward over the last 30,000 decisions in 0. A screen "dev mean latency above twice the rule's" flagged 6 seeds, 5 of the 6 failed ones. The training reward is measured on short episodes with random starts and backlogs and did not separate the failed seeds; a full simulation of the dev split did, although a fixed threshold of twice the rule's dev latency missed 1 failed seed(s) and flagged 1 normal one(s).
+
+**Train k seeds, keep the best on dev.** With k = 3 or more, no subset of seeds in any of the 16 conditions kept a failed seed (with k = 2, only pipeline, conv, load 0.7 could). It removes failures but does not make the learned policy better than the rule: with k = 5 the kept seed's test mean latency is 1.00 to 1.34 times the rule's. The cost is k training runs of 87 to 129 s each.
+<!-- END GENERATED: report-seed-failures-findings -->
+
+![Training reward and dev latency over training](results/posthoc/seed_failures/training.png)
+
+![Queue length per stage on the test split](results/posthoc/seed_failures/queues_test.png)
+
+![Train k seeds and keep the best on dev](results/posthoc/seed_failures/best_of_k.png)
+
+<!-- BEGIN GENERATED: report-seed-failures -->
+**Reproduction.** All 25 re-trained runs reproduced the recorded runs exactly (dev curve, selected checkpoint, train and dev metrics, test mean latency), and the frozen policies reproduced their recorded test results.
+
+Training and what was visible before test (ratios are to the strongest rule):
+
+| Condition | Seed | Test | Dev ratio | Train ratio | Reward per decision, last 30k decisions | Selected checkpoint | Checkpoints above 2x rule on dev |
+|---|---|---|---|---|---|---|---|
+| pipeline, conv, load 0.7 | 1 | **failed** | 3.37 | 2.89 | -0.002 | 270k | 10 of 10 (first 30k) |
+| pipeline, conv, load 0.7 | 2 | normal | 1.02 | 1.04 | -0.002 | 90k | 6 of 10 (first 150k) |
+| pipeline, conv, load 0.7 | 3 | **failed** | 13.30 | 13.90 | -0.004 | 300k | 10 of 10 (first 30k) |
+| pipeline, conv, load 0.7 | 4 | normal | 1.02 | 1.06 | -0.003 | 30k | 5 of 10 (first 150k) |
+| pipeline, conv, load 0.7 | 5 | normal | 1.06 | 1.19 | -0.003 | 120k | 6 of 10 (first 150k) |
+| pipeline, conv, load 0.9 | 1 | normal | 1.53 | 1.24 | -0.014 | 300k | 9 of 10 (first 30k) |
+| pipeline, conv, load 0.9 | 2 | normal | 1.05 | 1.02 | -0.009 | 90k | 9 of 10 (first 30k) |
+| pipeline, conv, load 0.9 | 3 | normal | 1.67 | 1.38 | -0.026 | 60k | 9 of 10 (first 30k) |
+| pipeline, conv, load 0.9 | 4 | **failed** | 7.18 | 2.93 | -0.021 | 30k | 10 of 10 (first 30k) |
+| pipeline, conv, load 0.9 | 5 | normal | 3.97 | 3.08 | -0.036 | 180k | 10 of 10 (first 30k) |
+| pipeline, code, load 0.5 | 1 | normal | 1.09 | 1.12 | -0.039 | 120k | 2 of 10 (first 270k) |
+| pipeline, code, load 0.5 | 2 | normal | 1.54 | 1.63 | -0.021 | 90k | 6 of 10 (first 150k) |
+| pipeline, code, load 0.5 | 3 | normal | 1.13 | 1.41 | -0.025 | 150k | 3 of 10 (first 240k) |
+| pipeline, code, load 0.5 | 4 | normal | 1.35 | 1.42 | -0.033 | 240k | 4 of 10 (first 30k) |
+| pipeline, code, load 0.5 | 5 | **failed** | 1.78 | 2.20 | -0.032 | 30k | 8 of 10 (first 60k) |
+| pipeline, code, load 0.7 | 1 | normal | 1.26 | 1.80 | -0.076 | 210k | 5 of 10 (first 30k) |
+| pipeline, code, load 0.7 | 2 | normal | 1.33 | 1.40 | -0.065 | 30k | 4 of 10 (first 210k) |
+| pipeline, code, load 0.7 | 3 | normal | 1.17 | 1.21 | -0.033 | 90k | 8 of 10 (first 30k) |
+| pipeline, code, load 0.7 | 4 | **failed** | 3.69 | 4.86 | -0.027 | 90k | 10 of 10 (first 30k) |
+| pipeline, code, load 0.7 | 5 | normal | 1.23 | 1.24 | -0.046 | 30k | 0 of 10 |
+| pipeline, code, load 0.9 | 1 | normal | 1.93 | 2.73 | -0.032 | 30k | 9 of 10 (first 60k) |
+| pipeline, code, load 0.9 | 2 | normal | 1.91 | 2.75 | -0.059 | 60k | 6 of 10 (first 30k) |
+| pipeline, code, load 0.9 | 3 | normal | 1.87 | 2.77 | -0.033 | 90k | 9 of 10 (first 30k) |
+| pipeline, code, load 0.9 | 4 | normal | 1.70 | 1.66 | -0.036 | 120k | 9 of 10 (first 30k) |
+| pipeline, code, load 0.9 | 5 | **failed** | 3.21 | 3.74 | -0.034 | 120k | 10 of 10 (first 30k) |
+
+Behaviour on the test split, per stage (stage 1 / 2 / 3):
+
+| Condition | Policy | Mean latency (ms) | Mean batch size | Decisions that wait | Mean queueing delay (ms) | Longest queue |
+|---|---|---|---|---|---|---|
+| pipeline, conv, load 0.7 | rule | 119 | 1.0 / 1.4 / 1.3 | 0% / 0% / 0% | 3.6 / 20.8 / 2.4 | 5 / 9 / 7 |
+| pipeline, conv, load 0.7 | seed 1 (failed) | 796 | 1.0 / 1.4 / 1.0 | 0% / 0% / 83% | 3.6 / 20.8 / 684 | 5 / 9 / 25 |
+| pipeline, conv, load 0.7 | seed 2 | 119 | 1.0 / 1.4 / 1.0 | 0% / 0% / 0% | 2.6 / 20.1 / 6.6 | 4 / 8 / 7 |
+| pipeline, conv, load 0.7 | seed 3 (failed) | 1817 | 3.5 / 3.5 / 3.9 | 95% / 0% / 95% | 945 / 48.1 / 636 | 54 / 12 / 40 |
+| pipeline, conv, load 0.7 | seed 4 | 120 | 1.0 / 1.4 / 1.4 | 0% / 0% / 0% | 3.6 / 20.8 / 0.1 | 5 / 9 / 3 |
+| pipeline, conv, load 0.7 | seed 5 | 120 | 1.0 / 1.4 / 1.4 | 0% / 0% / 0% | 2.5 / 20.0 / 0.1 | 3 / 8 / 2 |
+| pipeline, conv, load 0.9 | rule | 163 | 1.1 / 1.8 / 1.7 | 0% / 0% / 0% | 3.3 / 33.0 / 2.5 | 4 / 10 / 6 |
+| pipeline, conv, load 0.9 | seed 1 | 162 | 1.1 / 1.8 / 1.4 | 0% / 0% / 0% | 3.3 / 33.3 / 7.1 | 4 / 10 / 8 |
+| pipeline, conv, load 0.9 | seed 2 | 163 | 1.0 / 1.8 / 1.0 | 0% / 0% / 0% | 5.4 / 33.9 / 13.1 | 6 / 10 / 9 |
+| pipeline, conv, load 0.9 | seed 3 | 171 | 1.1 / 1.8 / 1.0 | 0% / 0% / 12% | 3.3 / 33.3 / 21.2 | 4 / 10 / 22 |
+| pipeline, conv, load 0.9 | seed 4 (failed) | 2524 | 1.8 / 4.1 / 25.2 | 78% / 1% / 99% | 149 / 116 / 1661 | 30 / 28 / 96 |
+| pipeline, conv, load 0.9 | seed 5 | 162 | 1.1 / 1.8 / 1.4 | 0% / 0% / 0% | 3.3 / 33.3 / 7.1 | 4 / 10 / 8 |
+| pipeline, code, load 0.5 | rule | 928 | 1.0 / 4.0 / 1.8 | 0% / 0% / 0% | 197 / 497 / 26.9 | 74 / 99 / 6 |
+| pipeline, code, load 0.5 | seed 1 | 974 | 2.1 / 3.0 / 2.8 | 0% / 0% / 0% | 21.7 / 756 / 1.5 | 23 / 136 / 4 |
+| pipeline, code, load 0.5 | seed 2 | 1429 | 1.5 / 1.4 / 1.0 | 26% / 11% / 48% | 164 / 1113 / 58.7 | 74 / 132 / 16 |
+| pipeline, code, load 0.5 | seed 3 | 990 | 2.0 / 2.9 / 1.8 | 49% / 0% / 16% | 265 / 544 / 19.5 | 72 / 83 / 16 |
+| pipeline, code, load 0.5 | seed 4 | 1172 | 1.9 / 4.4 / 2.7 | 43% / 0% / 64% | 210 / 428 / 206 | 57 / 88 / 54 |
+| pipeline, code, load 0.5 | seed 5 (failed) | 1944 | 1.0 / 1.2 / 1.2 | 0% / 28% / 10% | 197 / 1509 / 48.8 | 74 / 147 / 43 |
+| pipeline, code, load 0.7 | rule | 1198 | 1.6 / 5.8 / 1.9 | 0% / 0% / 0% | 193 / 739 / 31.3 | 88 / 127 / 6 |
+| pipeline, code, load 0.7 | seed 1 | 1405 | 2.2 / 2.9 / 1.1 | 0% / 43% / 0% | 113 / 1100 / 22.1 | 67 / 149 / 28 |
+| pipeline, code, load 0.7 | seed 2 | 1667 | 1.7 / 2.5 / 2.5 | 22% / 15% / 18% | 268 / 1227 / 5.8 | 103 / 149 / 10 |
+| pipeline, code, load 0.7 | seed 3 | 1427 | 2.6 / 3.5 / 3.5 | 54% / 0% / 0% | 181 / 1065 / 0.0 | 70 / 147 / 1 |
+| pipeline, code, load 0.7 | seed 4 (failed) | 5136 | 1.7 / 1.6 / 1.6 | 73% / 64% / 90% | 1339 / 2542 / 792 | 205 / 162 / 63 |
+| pipeline, code, load 0.7 | seed 5 | 1579 | 1.1 / 2.8 / 1.1 | 0% / 0% / 0% | 300 / 963 / 57.7 | 114 / 145 / 15 |
+| pipeline, code, load 0.9 | rule | 1479 | 1.7 / 9.0 / 3.6 | 0% / 0% / 0% | 275 / 748 / 50.6 | 116 / 122 / 13 |
+| pipeline, code, load 0.9 | seed 1 | 2734 | 1.9 / 1.5 / 2.7 | 0% / 0% / 92% | 255 / 1499 / 806 | 115 / 148 / 46 |
+| pipeline, code, load 0.9 | seed 2 | 2182 | 1.2 / 1.6 / 1.4 | 3% / 0% / 76% | 408 / 1464 / 214 | 139 / 144 / 15 |
+| pipeline, code, load 0.9 | seed 3 | 1779 | 1.8 / 2.6 / 1.0 | 0% / 0% / 0% | 265 / 1280 / 37.2 | 112 / 146 / 31 |
+| pipeline, code, load 0.9 | seed 4 | 1983 | 2.4 / 5.5 / 1.5 | 0% / 0% / 77% | 166 / 1027 / 463 | 87 / 145 / 59 |
+| pipeline, code, load 0.9 | seed 5 (failed) | 4035 | 1.5 / 2.0 / 1.0 | 76% / 56% / 65% | 1855 / 1899 / 87.9 | 230 / 169 / 32 |
+
+Train k seeds and keep the one with the lowest dev mean latency: test mean latency of the kept seed over the rule's, expected / worst over all subsets of k of the five seeds. Training cost is k runs.
+
+| Condition | Algorithm | Failed seeds | k=1 | k=2 | k=3 | k=4 | k=5 | Seconds per training run | Seconds for the rule search |
+|---|---|---|---|---|---|---|---|---|---|
+| single, conv, load 0.5 | PPO | 0 of 5 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 87 | 3 |
+| single, conv, load 0.7 | PPO | 0 of 5 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 89 | 2 |
+| single, conv, load 0.9 | PPO | 0 of 5 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 90 | 2 |
+| pipeline, conv, load 0.5 | DQN | 0 of 5 | 1.04 / 1.10 | 1.02 / 1.10 | 1.01 / 1.02 | 1.02 / 1.02 | 1.02 / 1.02 | 129 | 188 |
+| pipeline, conv, load 0.7 | PPO | 2 of 5 | 4.99 / 15.26 | 1.57 / 6.69 | 1.01 / 1.01 | 1.01 / 1.01 | 1.01 / 1.01 | 124 | 154 |
+| pipeline, conv, load 0.9 | PPO | 1 of 5 | 3.90 / 15.46 | 1.00 / 1.05 | 1.00 / 1.05 | 1.00 / 1.00 | 1.00 / 1.00 | 120 | 115 |
+| single, conv, load 0.3 | PPO | 0 of 5 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 87 | 4 |
+| pipeline, conv, load 0.3 | DQN | 0 of 5 | 1.01 / 1.01 | 1.01 / 1.01 | 1.01 / 1.01 | 1.01 / 1.01 | 1.00 / 1.00 | 124 | 225 |
+| single, code, load 0.3 | PPO | 0 of 5 | 1.02 / 1.08 | 1.01 / 1.02 | 1.00 / 1.02 | 1.00 / 1.02 | 1.00 / 1.00 | 91 | 1 |
+| single, code, load 0.5 | PPO | 0 of 5 | 1.16 / 1.60 | 1.03 / 1.14 | 1.01 / 1.05 | 1.00 / 1.01 | 1.00 / 1.00 | 94 | 1 |
+| single, code, load 0.7 | PPO | 0 of 5 | 1.33 / 1.73 | 1.15 / 1.73 | 1.06 / 1.18 | 1.03 / 1.11 | 1.02 / 1.02 | 99 | 1 |
+| single, code, load 0.9 | PPO | 0 of 5 | 1.29 / 1.79 | 1.12 / 1.28 | 1.07 / 1.28 | 1.03 / 1.12 | 1.01 / 1.01 | 94 | 1 |
+| pipeline, code, load 0.3 | PPO | 0 of 5 | 1.05 / 1.09 | 1.03 / 1.09 | 1.02 / 1.02 | 1.02 / 1.02 | 1.02 / 1.02 | 99 | 52 |
+| pipeline, code, load 0.5 | PPO | 1 of 5 | 1.40 / 2.10 | 1.15 / 1.54 | 1.08 / 1.26 | 1.05 / 1.07 | 1.05 / 1.05 | 106 | 45 |
+| pipeline, code, load 0.7 | PPO | 1 of 5 | 1.87 / 4.29 | 1.25 / 1.39 | 1.23 / 1.32 | 1.22 / 1.32 | 1.19 / 1.19 | 109 | 36 |
+| pipeline, code, load 0.9 | PPO | 1 of 5 | 1.72 / 2.73 | 1.38 / 1.85 | 1.31 / 1.48 | 1.31 / 1.34 | 1.34 / 1.34 | 109 | 33 |
+<!-- END GENERATED: report-seed-failures -->
+
+**What could not be determined.** The analysis shows where a failed seed's
+latency accumulates, and that heavy waiting at one stage goes with high
+latency, in failed and normal seeds alike. It does not show why PPO training
+ended in such a policy for some seeds and not for others. No mechanism (for
+example in the value estimates, the reward scale or how episodes are built)
+was tested, and none is claimed. It covers six failed seeds in five pipeline
+conditions, all of them PPO.
+
 ### Post-hoc check of the processing-time model on a real CPU
 
 Added after all test evaluations (pre-registration, Deviation 4). It does
