@@ -16,3 +16,6 @@ artifacts/
 
 # Private interview notes on the failed-seed analysis (Chinese), never committed.
 notes/seed_failures_zh.md
+
+# 2024 replication data (1.8 GB; download addresses and SHA-256 in docs/preregistration_replication.md).
+data/2024/
