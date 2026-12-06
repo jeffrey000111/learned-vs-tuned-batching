@@ -346,3 +346,27 @@ to linear in batch size up to 32 at each sequence length, while the product
 form `batch x length` fits less well because the per-call fixed cost grows
 with sequence length. On this CPU batching gives little throughput gain.
 
+
+## D18. Post-hoc GPU check of the processing-time model
+
+**Decision.** The shape check of D17 is repeated on an A100 and an H100 for
+BERT-base and BERT-large up to batch size 64 (pre-registration,
+Deviation 5, part 2). The simulator's T4 constants are not refitted to it.
+
+**Why.** D7 lists the extrapolation above batch size 8 and possible
+step-like slowdowns at large batches as untested assumptions, and D17 could
+test them only on a CPU, whose fixed-to-variable cost ratio is very
+different from a GPU's.
+
+**How.** Models built from the published configurations with random
+weights, because the cluster had no internet access; computation depends on
+the shapes, not on the weight values. Timing with CUDA events. An "onset"
+descriptor (the batch size at which time starts to rise) was added after
+the H100 data had been seen, and is labelled as such in the report.
+
+**What it showed** (generated numbers in REPORT.md): with eager PyTorch the
+time per batch stays nearly constant up to a few thousand tokens per batch
+and then rises roughly linearly, in small steps. A two-parameter fit on
+batch sizes up to 8 therefore underestimates larger batches badly on these
+GPUs. The shape of the curve depends on the hardware and the software; the
+T4 parameters above batch size 8 remain untested.

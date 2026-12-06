@@ -439,6 +439,10 @@ def limitations() -> str:
         abs(e) for info in cpu["per_length_linear_in_batch"].values()
         for e in info["extrapolation_rel_error_by_batch"].values()
     )
+    gpu = _gpu_ranges()
+    names = [info["gpu"].replace("NVIDIA ", "").split("-")[0]
+             for info in _gpu_fit()["gpus"].values()]
+    gpu_names = " and ".join(names)
     return (
         f"- **One hour of one day.** The traces cover {hours['conv']:.2f} h (conversation) and "
         f"{hours['code']:.2f} h (code) of a single day. Nothing here speaks to daily cycles, "
@@ -455,11 +459,21 @@ def limitations() -> str:
         f"a linear extrapolation. A post-hoc CPU measurement (section above) supports linearity "
         f"in batch size up to {MAX_BATCH} (extrapolation error at most "
         f"{100 * cpu_linear:.1f}%) but shows the `batch x length` form extrapolating with an "
-        f"error of up to {100 * cpu_small:.1f}%; it was not done on a T4, so the T4 parameters "
-        f"above batch size {MEASURED_MAX_BATCH} remain unchecked.\n"
-        f"- **What the simulator leaves out.** No GPU memory limit, no step-like slowdowns at "
-        f"large batches, no random variation of processing time, one model instance per "
-        f"stage, and an illustrative pipeline rather than a measured one.\n"
+        f"error of up to {100 * cpu_small:.1f}%. On {gpu_names} GPUs (FP16, eager PyTorch) "
+        f"the time stays nearly constant up to an onset of a few thousand tokens per batch "
+        f"and then grows roughly linearly with the batch, so a fit on batch <= "
+        f"{MEASURED_MAX_BATCH} misses larger batches by up to "
+        f"{100 * max(gpu['product_small']):.0f}% (section above). Neither check was "
+        f"done on a T4, so the T4 parameters above batch size {MEASURED_MAX_BATCH} remain "
+        f"unchecked, and the GPU check shows that the shape of the curve depends on the "
+        f"hardware and software.\n"
+        f"- **What the simulator leaves out.** No GPU memory limit (in the GPU check, peak "
+        f"memory at batch 64 was at most {max(gpu['memory']):.1f} GiB), no step-like changes "
+        f"of processing time (past the onset, the GPU check found small steps, within "
+        f"{100 * max(x['max_abs_rel_residual'] for x in gpu['after']):.0f}% of a straight "
+        f"line), no "
+        f"random variation of processing time, one model instance per stage, and an "
+        f"illustrative pipeline rather than a measured one.\n"
         f"- **Narrow RL coverage.** Only DQN and PPO from Stable-Baselines3, "
         f"{TOTAL_STEPS:,} decisions per run, hyper-parameters tuned on one condition, one "
         f"observation and action design. A different algorithm, a larger budget or a better "
@@ -527,8 +541,139 @@ def real_latency() -> str:
     )
 
 
+def _gpu_fit() -> dict[str, Any]:
+    return read("results/real_latency_gpu/fit.json")
+
+
+def _gpu_ranges() -> dict[str, Any]:
+    """Summary quantities over GPUs, models and lengths for the GPU text."""
+    out: dict[str, Any] = {"onset": {}, "not_reached": [], "after": [], "product_small": [],
+                           "memory": [], "r81": [], "same_at_b1": []}
+    for info in _gpu_fit()["gpus"].values():
+        gpu = info["gpu"].replace("NVIDIA ", "")
+        for model, fit in info["models"].items():
+            out["product_small"].append(
+                fit["product_small_batches"]["max_abs_rel_error_extrapolated"])
+            per_length = fit["per_length"]
+            b1 = [p["measured_s_by_batch"]["1"] for p in per_length.values()]
+            out["same_at_b1"].append(max(b1) / min(b1))
+            for length, p in per_length.items():
+                step = p["step_check"]
+                out["r81"].append(p["time_ratio_8_over_1"])
+                out["memory"].append(p["peak_memory_bytes_at_largest"] / 2**30)
+                if step["onset_tokens_per_batch"] is None:
+                    out["not_reached"].append(f"{gpu}, {model}, length {length}")
+                else:
+                    out["onset"].setdefault(gpu, []).append(step["onset_tokens_per_batch"])
+                if step["range_after_onset"]:
+                    out["after"].append(step)
+    return out
+
+
+def real_latency_gpu() -> str:
+    """Post-hoc GPU check of the processing-time model's shape (Deviation 6)."""
+    fit = _gpu_fit()
+    cut = fit["measured_max_batch_for_extrapolation"]
+    lines = []
+    median_rows, fit_rows = [], []
+    batches: list[str] = []
+    for info in fit["gpus"].values():
+        raw = read(info["source"])
+        env, method = raw["environment"], raw["method"]
+        lines.append(
+            f"- **{env['gpu']}**: driver {env['driver']} (CUDA {env['driver_cuda_version']}), "
+            f"PyTorch {env['torch']} built for CUDA {env['torch_cuda']}, transformers "
+            f"{env['transformers']}, attention `{env['attention_implementation']}`."
+        )
+        for model, mfit in info["models"].items():
+            for length, p in mfit["per_length"].items():
+                measured = p["measured_s_by_batch"]
+                batches = list(measured)
+                median_rows.append([env["gpu"].replace("NVIDIA ", ""), model, length]
+                                   + [ms(measured[b]) for b in batches])
+            small_line = max(p["line_small_batches"]["max_abs_rel_error_extrapolated"]
+                             for p in mfit["per_length"].values())
+            all_line = max(p["line_all_points"]["max_abs_rel_error_inside"]
+                           for p in mfit["per_length"].values())
+            step = max(p["step_check"]["max_abs_rel_residual"]
+                       for p in mfit["per_length"].values())
+            fit_rows.append([
+                env["gpu"].replace("NVIDIA ", ""), model,
+                f"{mfit['product_all_points']['r_squared']:.3f}, "
+                f"{100 * mfit['product_all_points']['max_abs_rel_error_inside']:.0f}%",
+                f"{100 * mfit['product_small_batches']['max_abs_rel_error_extrapolated']:.0f}%",
+                f"{100 * all_line:.0f}%", f"{100 * small_line:.0f}%", f"{100 * step:.1f}%",
+            ])
+    first = read(next(iter(fit["gpus"].values()))["source"])
+    method = first["method"]
+    r = _gpu_ranges()
+    after = r["after"]
+    resid = max(x["max_abs_rel_residual"] for x in after)
+    jumps = [x["largest_jump_rel"] for x in after]
+    onset = "; ".join(f"{gpu} {min(v):,} to {max(v):,}" for gpu, v in r["onset"].items())
+    not_reached = (f" ({'; '.join(r['not_reached'])}: not reached by batch 64)"
+                   if r["not_reached"] else "")
+    # The sentences below are only true while these hold.
+    if not (max(r["r81"]) < 2.0 and max(r["same_at_b1"]) < 1.25 and after
+            and min(r["product_small"]) > 0.2 and resid < 0.15 and max(r["memory"]) < 8.0):
+        raise ValueError("the GPU summary text no longer matches the measurements")
+    return (
+        f"Hugging Face `BertModel` (encoder only) in FP16 for bert-base-uncased and "
+        f"bert-large-uncased, batch sizes {', '.join(batches)} at sequence lengths "
+        f"{' and '.join(str(x) for x in method['lengths'])}. Timing with CUDA events, "
+        f"{method['main']['warmup_per_config']} warm-up runs per configuration, then "
+        f"{method['main']['rounds']} rounds with the configuration order {method['order']}; "
+        f"the median is reported. A second sweep over every batch size from "
+        f"{method['fine']['batch_sizes'][0]} to {method['fine']['batch_sizes'][1]} "
+        f"({method['fine']['rounds']} rounds) is used for the onset and step checks. The "
+        f"cluster had no internet access, so the models were built from the two checkpoints' "
+        f"published configurations with {first['weights']}ly initialised weights; the "
+        f"computation depends on the shapes, not on the weight values.\n\n"
+        + "\n".join(lines) + "\n\n"
+        "Measured median time per batch (ms):\n\n"
+        + table(["GPU", "Model", "Length"] + [f"b={b}" for b in batches], median_rows)
+        + "\nFits (largest relative error over the points named):\n\n"
+        + table(
+            ["GPU", "Model", "`fixed + per_token x b x L`, all points: R^2, max error",
+             f"same form fitted on b <= {cut}: max error at b > {cut}",
+             "line in b per length, all points: max error",
+             f"line in b per length fitted on b <= {cut}: max error at b > {cut}",
+             "max deviation from a line over b = 16..64"],
+            fit_rows,
+        )
+        + f"\n- **Two regimes.** The time stays close to its batch-1 value up to an onset and "
+        f"then grows roughly linearly with the batch. Time at batch {cut} is "
+        f"{min(r['r81']):.2f} to {max(r['r81']):.2f} times the time at batch 1, for {cut} times "
+        f"as many tokens, and at batch 1 the two lengths differ by at most "
+        f"{100 * (max(r['same_at_b1']) - 1):.0f}%, so the flat part is not set by the "
+        f"arithmetic; per-call overhead of running the model eagerly from Python is a likely "
+        f"cause, which was not tested. The onset (first batch size whose time exceeds "
+        f"{after[0]['onset_factor']} times the mean over batch sizes 1 to 4; this descriptor "
+        f"was added after the H100 data had been seen) lies at these tokens per batch: "
+        f"{onset}{not_reached}.\n"
+        f"- **Extrapolation from batch <= {cut} fails on these GPUs.** The two-parameter form "
+        f"fitted on batch <= {cut} misses the larger batches by "
+        f"{100 * min(r['product_small']):.0f}% to {100 * max(r['product_small']):.0f}% at "
+        f"worst, because the fitted range lies mostly in the flat part. The form "
+        f"`fixed + c x b` does not describe a flat part followed by a rise with one pair of "
+        f"constants (see the columns fitted on all points).\n"
+        f"- **Steps.** In the {len(after)} cases where batch sizes 16 to 64 all lie past the "
+        f"onset, the time stays within {100 * resid:.0f}% of a straight line and rises in small "
+        f"steps (largest increase between consecutive batch sizes {100 * min(jumps):.0f}% to "
+        f"{100 * max(jumps):.0f}% of the time). In the other cases that range contains the "
+        f"bend at the onset, so the deviation in the last column measures the bend, not steps. "
+        f"No large step-like slowdown appeared up to batch 64.\n"
+        f"- **Memory.** Peak allocated memory at batch 64 was at most "
+        f"{max(r['memory']):.1f} GiB, far below the memory of these GPUs.\n\n"
+        f"These are not T4 measurements. They test the shape of the formula on newer GPUs "
+        f"and a different software stack; they do not replace the T4 parameters the "
+        f"simulator uses, and no result above is re-computed with them.\n"
+    )
+
+
 RENDERERS: dict[str, Callable[[], str]] = {
     "report-real-latency": real_latency,
+    "report-real-latency-gpu": real_latency_gpu,
     "report-conclusion": conclusion,
     "report-setup": setup,
     "report-primary-comparison": primary_comparison,

@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: setup lint test docs legacy-repro sweep baselines train figures cpu-latency check
+.PHONY: setup lint test docs legacy-repro sweep baselines train figures cpu-latency gpu-latency-fit check
 
 setup:  ## create .venv (Python 3.10+) and install the package with dev extras
 	python3.10 -m venv .venv
@@ -53,6 +53,13 @@ figures:  ## figures that are drawn from results/ (no simulation)
 cpu-latency:  ## post-hoc: time bert-base-uncased on this CPU and fit the model (minutes)
 	$(PY) scripts/measure_cpu_latency.py
 	$(PY) scripts/fit_cpu_latency.py
+	$(PY) scripts/render_docs.py
+
+gpu-latency-fit:  ## post-hoc: fit and plot the GPU timings (measure on a GPU node first)
+	# On a GPU node: python scripts/measure_gpu_latency.py --out results/real_latency_gpu/<gpu>.json
+	# (scripts/hpc/measure_gpu.sbatch for a Slurm cluster)
+	$(PY) scripts/fit_gpu_latency.py
+	$(PY) scripts/plot_gpu_latency.py
 	$(PY) scripts/render_docs.py
 
 check: lint test

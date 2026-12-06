@@ -392,3 +392,39 @@ its extrapolation above batch size 8; it does not measure the T4 parameters
 the simulator uses. Scripts: `scripts/measure_cpu_latency.py`,
 `scripts/fit_cpu_latency.py`; results: `results/real_latency/`.
 
+
+### Deviation 5 (2026-12-05): why some seeds fail; processing time on data-centre GPUs
+
+**Made after every test evaluation of the study.** Requested by the
+repository owner. Both parts are exploratory; they change no registered
+result, no file that existed under `results/` before this entry, and no
+setting of any policy.
+
+1. **Failed seeds.** In the conditions where at least one seed of the best
+   RL algorithm failed (definition of Deviation 3), every seed of that
+   algorithm is re-trained with the registered settings and the same seed,
+   only adding a log of episode returns and of the actions taken, and
+   keeping every 30,000-step checkpoint. A re-trained run is used only if its
+   dev curve, selected checkpoint and selected train and dev metrics are
+   identical to the recorded run, and its selected checkpoint reproduces the
+   recorded test mean latency. With the frozen policies the analysis
+   compares failed and normal seeds of the same condition: training curves,
+   actions and batch sizes per stage on dev and test, queue lengths per
+   stage over time, and whether the failed seeds could have been told apart
+   before test (dev latency, train latency, reward late in training).
+   "Train k seeds and keep the one best on dev" is evaluated for k = 1..5
+   over all subsets of the five existing seeds, from recorded results only;
+   no new training. Script: `scripts/seed_failures.py`; results:
+   `results/posthoc/seed_failures/`.
+2. **Processing time on GPUs.** `bert-base-uncased` and `bert-large-uncased`
+   (encoder only, FP16) are timed on an NVIDIA A100 and an H100 at batch
+   sizes 1 to 64 and sequence lengths 128 and 384 (CUDA events, warm-up,
+   median of shuffled rounds), plus a sweep over every batch size from 1 to
+   64 for a step check. The fits of Deviation 4 are repeated, with
+   extrapolation from batch sizes up to 8 to 16, 32 and 64. The cluster had
+   no internet access, so its PyTorch installation was used and the models
+   were built from the checkpoints' published configurations with random
+   weights. This tests the shape of the formula; it does not measure the T4
+   parameters the simulator uses and does not replace them. Scripts:
+   `scripts/measure_gpu_latency.py`, `scripts/fit_gpu_latency.py`; results:
+   `results/real_latency_gpu/`.

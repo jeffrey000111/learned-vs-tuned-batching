@@ -325,14 +325,60 @@ Model `bert-base-uncased` (encoder only) with PyTorch 2.14.1 and transformers 5.
 This measures the shape of the formula on a CPU. It does not measure, and does not replace, the T4 parameters the simulator uses.
 <!-- END GENERATED: report-real-latency -->
 
+### Post-hoc check of the processing-time model on data-centre GPUs
+
+Added after all test evaluations (pre-registration, Deviation 5, part 2;
+[docs/decisions.md](docs/decisions.md), D18). It does not change any result
+above. It asks whether the formula's shape, and its linear extrapolation
+beyond batch size 8, holds on GPUs, and whether time rises in steps at
+large batches.
+
+![Time per batch on A100 and H100](results/real_latency_gpu/gpu_latency.png)
+
+<!-- BEGIN GENERATED: report-real-latency-gpu -->
+Hugging Face `BertModel` (encoder only) in FP16 for bert-base-uncased and bert-large-uncased, batch sizes 1, 2, 4, 8, 16, 32, 64 at sequence lengths 128 and 384. Timing with CUDA events, 10 warm-up runs per configuration, then 30 rounds with the configuration order shuffled every round; the median is reported. A second sweep over every batch size from 1 to 64 (10 rounds) is used for the onset and step checks. The cluster had no internet access, so the models were built from the two checkpoints' published configurations with randomly initialised weights; the computation depends on the shapes, not on the weight values.
+
+- **NVIDIA A100-PCIE-40GB**: driver 590.44.01 (CUDA 13.1), PyTorch 2.6.0+cu126 built for CUDA 12.6, transformers 4.57.3, attention `sdpa`.
+- **NVIDIA H100 NVL**: driver 590.44.01 (CUDA 13.1), PyTorch 2.6.0+cu126 built for CUDA 12.6, transformers 4.57.3, attention `sdpa`.
+
+Measured median time per batch (ms):
+
+| GPU | Model | Length | b=1 | b=2 | b=4 | b=8 | b=16 | b=32 | b=64 |
+|---|---|---|---|---|---|---|---|---|---|
+| A100-PCIE-40GB | bert-base-uncased | 128 | 4.7 | 4.3 | 4.5 | 4.2 | 4.2 | 6.6 | 11.9 |
+| A100-PCIE-40GB | bert-base-uncased | 384 | 4.5 | 4.4 | 4.7 | 5.7 | 9.7 | 18.0 | 33.6 |
+| A100-PCIE-40GB | bert-large-uncased | 128 | 8.0 | 8.6 | 8.3 | 9.1 | 11.6 | 19.8 | 36.5 |
+| A100-PCIE-40GB | bert-large-uncased | 384 | 8.7 | 8.3 | 8.4 | 14.9 | 27.8 | 56.2 | 113 |
+| H100 NVL | bert-base-uncased | 128 | 5.3 | 5.2 | 5.3 | 5.1 | 5.2 | 5.3 | 5.5 |
+| H100 NVL | bert-base-uncased | 384 | 5.3 | 5.2 | 5.2 | 5.2 | 5.3 | 8.6 | 16.5 |
+| H100 NVL | bert-large-uncased | 128 | 9.8 | 9.9 | 9.7 | 9.9 | 9.9 | 10.2 | 15.3 |
+| H100 NVL | bert-large-uncased | 384 | 10.1 | 9.8 | 9.9 | 10.0 | 13.0 | 24.3 | 49.5 |
+
+Fits (largest relative error over the points named):
+
+| GPU | Model | `fixed + per_token x b x L`, all points: R^2, max error | same form fitted on b <= 8: max error at b > 8 | line in b per length, all points: max error | line in b per length fitted on b <= 8: max error at b > 8 | max deviation from a line over b = 16..64 |
+|---|---|---|---|---|---|---|
+| A100-PCIE-40GB | bert-base-uncased | 0.986, 32% | 58% | 31% | 89% | 7.3% |
+| A100-PCIE-40GB | bert-large-uncased | 0.993, 40% | 48% | 43% | 58% | 10.0% |
+| H100 NVL | bert-base-uncased | 0.872, 41% | 72% | 30% | 70% | 10.2% |
+| H100 NVL | bert-large-uncased | 0.939, 32% | 77% | 29% | 79% | 17.9% |
+
+- **Two regimes.** The time stays close to its batch-1 value up to an onset and then grows roughly linearly with the batch. Time at batch 8 is 0.89 to 1.72 times the time at batch 1, for 8 times as many tokens, and at batch 1 the two lengths differ by at most 8%, so the flat part is not set by the arithmetic; per-call overhead of running the model eagerly from Python is a likely cause, which was not tested. The onset (first batch size whose time exceeds 1.25 times the mean over batch sizes 1 to 4; this descriptor was added after the H100 data had been seen) lies at these tokens per batch: A100-PCIE-40GB 1,792 to 3,072; H100 NVL 5,376 to 8,064 (H100 NVL, bert-base-uncased, length 128: not reached by batch 64).
+- **Extrapolation from batch <= 8 fails on these GPUs.** The two-parameter form fitted on batch <= 8 misses the larger batches by 48% to 77% at worst, because the fitted range lies mostly in the flat part. The form `fixed + c x b` does not describe a flat part followed by a rise with one pair of constants (see the columns fitted on all points).
+- **Steps.** In the 4 cases where batch sizes 16 to 64 all lie past the onset, the time stays within 10% of a straight line and rises in small steps (largest increase between consecutive batch sizes 4% to 11% of the time). In the other cases that range contains the bend at the onset, so the deviation in the last column measures the bend, not steps. No large step-like slowdown appeared up to batch 64.
+- **Memory.** Peak allocated memory at batch 64 was at most 1.4 GiB, far below the memory of these GPUs.
+
+These are not T4 measurements. They test the shape of the formula on newer GPUs and a different software stack; they do not replace the T4 parameters the simulator uses, and no result above is re-computed with them.
+<!-- END GENERATED: report-real-latency-gpu -->
+
 ## Limitations
 
 <!-- BEGIN GENERATED: report-limitations -->
 - **One hour of one day.** The traces cover 0.97 h (conversation) and 0.95 h (code) of a single day. Nothing here speaks to daily cycles, other days or other services.
 - **The test split is light.** Its arrival rate is below the train split's, and the load scaling is fixed on train, so the realised test load on the conversation trace is 0.35 at nominal 0.5, 0.49 at nominal 0.7, 0.63 at nominal 0.9. The registered test never puts the system into overload; the stress test in the exploratory section is the only evidence at realised loads of 0.7 and 0.9.
 - **The code trace's test split has 751 requests** (realised load 0.10 at nominal 0.3, 0.17 at nominal 0.5, 0.24 at nominal 0.7, 0.31 at nominal 0.9). Its P99 rests on a handful of requests and its intervals are wide.
-- **Processing-time model.** Parameters are fitted to NVIDIA's published BERT measurements on a T4 from 2020 (TensorFlow 20.06 container), batch sizes 1 to 8. Batch sizes above 8 (up to 32) are a linear extrapolation. A post-hoc CPU measurement (section above) supports linearity in batch size up to 32 (extrapolation error at most 3.2%) but shows the `batch x length` form extrapolating with an error of up to 10.7%; it was not done on a T4, so the T4 parameters above batch size 8 remain unchecked.
-- **What the simulator leaves out.** No GPU memory limit, no step-like slowdowns at large batches, no random variation of processing time, one model instance per stage, and an illustrative pipeline rather than a measured one.
+- **Processing-time model.** Parameters are fitted to NVIDIA's published BERT measurements on a T4 from 2020 (TensorFlow 20.06 container), batch sizes 1 to 8. Batch sizes above 8 (up to 32) are a linear extrapolation. A post-hoc CPU measurement (section above) supports linearity in batch size up to 32 (extrapolation error at most 3.2%) but shows the `batch x length` form extrapolating with an error of up to 10.7%. On A100 and H100 NVL GPUs (FP16, eager PyTorch) the time stays nearly constant up to an onset of a few thousand tokens per batch and then grows roughly linearly with the batch, so a fit on batch <= 8 misses larger batches by up to 77% (section above). Neither check was done on a T4, so the T4 parameters above batch size 8 remain unchecked, and the GPU check shows that the shape of the curve depends on the hardware and software.
+- **What the simulator leaves out.** No GPU memory limit (in the GPU check, peak memory at batch 64 was at most 1.4 GiB), no step-like changes of processing time (past the onset, the GPU check found small steps, within 10% of a straight line), no random variation of processing time, one model instance per stage, and an illustrative pipeline rather than a measured one.
 - **Narrow RL coverage.** Only DQN and PPO from Stable-Baselines3, 300,000 decisions per run, hyper-parameters tuned on one condition, one observation and action design. A different algorithm, a larger budget or a better state design might do better; this study cannot rule that out.
 - **Dev was used more than planned.** Two tuning rounds and a set of diagnostic runs looked at dev (pre-registration, Deviation 1).
 <!-- END GENERATED: report-limitations -->
