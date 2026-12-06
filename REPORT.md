@@ -504,6 +504,130 @@ Fits (largest relative error over the points named):
 These are not T4 measurements. They test the shape of the formula on newer GPUs and a different software stack; they do not replace the T4 parameters the simulator uses, and no result above is re-computed with them.
 <!-- END GENERATED: report-real-latency-gpu -->
 
+## Replication on the 2024 trace (separate pre-registration)
+
+Pre-registered in
+[docs/preregistration_replication.md](docs/preregistration_replication.md)
+before the 2024 files were downloaded. The 2023 policies and rules were
+frozen (release `policies-2023`, with SHA-256 sums) and evaluated without
+retraining or retuning on one-hour windows of the one-week Azure LLM
+Inference Trace 2024. Nothing in the sections above was changed by it.
+
+### Data and windows
+
+<!-- BEGIN GENERATED: report-replication-data -->
+- **Files.** Azure LLM inference trace 2024: conversation 27,303,999 requests (2024-05-12 to 2024-05-18), code 16,803,695 requests (2024-05-10 to 2024-05-16). Both SHA-256 match the digests GitHub gives; no row is out of time order; 0 rows are exact repeats.
+- **Spike band** (ContextTokens 490-510, the region named when the conversation file was withdrawn in 2024): 1.07% of conversation requests, against 1.07% on average in the two neighbouring bands (ratio 1.00) and 0.057% in the 2023 conversation file. Neither stop rule (above 5%, or above 10 times the neighbours) was triggered.
+- **Request lengths.** In both years most requests are longer than the simulator's maximum of 384 context tokens and are clipped to it: at most 384 tokens in conv 15.5% in 2024, 19.1% in 2023; code 11.5% in 2024, 20.0% in 2023. Mean clipped length, 2024 windows against the 2023 file: conv 363 against 354 tokens; code 362 against 339 tokens. The load definition counts every request at 384 tokens in both years, so the work per request differs little between the years.
+- **Windows.** The busiest and the quietest clock hour of each UTC day, 14 per file, 9,086 to 301,105 requests each (0 replaced under the 2,000-request minimum). Each window is scaled to the nominal load by its own rate, so the realised load equals the nominal load (the 2023 conversation test split reached only 0.35 to 0.63).
+- **Compute.** Estimated before any simulation at 22.9 CPU-hours for the confirmatory runs (limit 48), so 60-minute windows were used; the runs took 44.6 CPU-hours. The planning estimate from file samples was 21.3.
+<!-- END GENERATED: report-replication-data -->
+
+### Primary comparison
+
+<!-- BEGIN GENERATED: report-replication-primary -->
+- Condition: pipeline, conv, load 0.7; 14 conversation windows, 2,307,281 requests, each window at realised load 0.7.
+- Frozen 2023 strongest rule: pooled mean latency 244 ms, SLO misses 0.00%.
+- Frozen 2023 best RL: PPO; pooled mean latency of the five seeds: 776, 250, 2,530, 248, 253 ms; 2 of 5 above twice the rule's.
+- Mean latency, RL relative to the rule: **+233.1% [+2.5, +606.4]**.
+- SLO violation rate, RL minus rule: +7.37 pt [+0.00, +22.25].
+- Verdict on mean latency: **RL worse**; condition verdict: RL worse. Under Section 8 of the replication's pre-registration this means **replicated**.
+- The six primary conditions, mean latency: equivalent 1, RL worse 5.
+<!-- END GENERATED: report-replication-primary -->
+
+### All conditions, pooled over the windows
+
+Secondary comparisons, reported uncorrected (pre-registration, Section 8).
+"Failed seeds" counts seeds whose pooled mean latency is above twice the
+rule's.
+
+<!-- BEGIN GENERATED: report-replication-table -->
+| Condition | Rule: mean latency, SLO misses | Best RL: mean of 5 seeds | Mean latency, RL vs rule [95% CI] | SLO misses, RL vs rule [95% CI] | Verdict 2024 | Failed seeds (of 5) | RL/rule ratio 2023 / 2024 | Verdict 2023 |
+|---|---|---|---|---|---|---|---|---|
+| single, conv, load 0.5 | 52.2 ms, 0.0% | PPO: 52.2 ms | +0.0% [+0.0, +0.0] | -0.00 pt [-0.00, +0.00] | RL worse | 0 | 1.00 / 1.00 | no difference (equivalent) |
+| single, conv, load 0.7 | 72.3 ms, 0.0% | PPO: 72.3 ms | +0.0% [-0.0, +0.0] | +0.00 pt [+0.00, +0.00] | no difference (equivalent) | 0 | 1.00 / 1.00 | no difference (equivalent) |
+| single, conv, load 0.9 | 299 ms, 14.2% | PPO: 1,132 ms | +278.3% [+30.3, +747.9] | +16.72 pt [+5.49, +31.85] | RL worse | 1 | 1.00 / 3.78 | no difference (equivalent) |
+| pipeline, conv, load 0.5 | 179 ms, 0.0% | DQN: 1,991 ms | +1012.3% [+195.5, +1914.7] | +25.67 pt [+5.06, +48.25] | RL worse | 4 | 1.04 / 11.12 | RL worse |
+| pipeline, conv, load 0.7 | 244 ms, 0.0% | PPO: 811 ms | +233.1% [+2.5, +606.4] | +7.37 pt [+0.00, +22.25] | RL worse | 2 | 4.99 / 3.33 | RL worse |
+| pipeline, conv, load 0.9 | 955 ms, 7.2% | PPO: 82,889 ms | +8582.2% [+46.0, +26016.4] | +41.79 pt [+8.52, +75.61] | RL worse | 2 | 3.90 / 86.82 | no difference (inconclusive) |
+| single, conv, load 0.3 | 40.4 ms, 0.0% | PPO: 41.3 ms | +2.3% [+0.9, +3.6] | +0.00 pt [+0.00, +0.00] | RL worse | 0 | 1.00 / 1.02 | no difference (equivalent) |
+| pipeline, conv, load 0.3 | 141 ms, 0.0% | DQN: 149 ms | +5.3% [+2.7, +8.5] | +0.00 pt [+0.00, +0.01] | RL worse | 0 | 1.01 / 1.05 | RL worse |
+| single, code, load 0.3 | 42.5 ms, 0.0% | PPO: 44.6 ms | +4.7% [-0.4, +14.7] | +0.00 pt [+0.00, +0.00] | no difference (inconclusive) | 0 | 1.02 / 1.05 | no difference (inconclusive) |
+| single, code, load 0.5 | 54.8 ms, 0.0% | PPO: 75.1 ms | +37.0% [-1.0, +114.0] | +0.11 pt [+0.00, +0.35] | no difference (inconclusive) | 1 | 1.16 / 1.37 | no difference (inconclusive) |
+| single, code, load 0.7 | 80.9 ms, 0.1% | PPO: 891 ms | +1002.0% [+24.5, +2894.7] | +22.74 pt [+0.91, +58.55] | RL worse | 2 | 1.33 / 11.02 | RL worse |
+| single, code, load 0.9 | 390 ms, 20.9% | PPO: 271,312 ms | +69550.1% [+20719.2, +130407.0] | +73.88 pt [+65.41, +80.45] | RL worse | 5 | 1.29 / 696.50 | RL worse |
+| pipeline, code, load 0.3 | 149 ms, 0.0% | PPO: 150 ms | +0.5% [-0.9, +1.7] | +0.00 pt [+0.00, +0.00] | no difference (equivalent) | 0 | 1.05 / 1.00 | RL worse |
+| pipeline, code, load 0.5 | 184 ms, 0.0% | PPO: 259 ms | +40.2% [+0.4, +94.4] | +0.07 pt [+0.00, +0.22] | RL worse | 1 | 1.40 / 1.40 | RL worse |
+| pipeline, code, load 0.7 | 271 ms, 0.1% | PPO: 89,083 ms | +32723.5% [+38.7, +100251.0] | +23.89 pt [+0.32, +60.61] | RL worse | 2 | 1.87 / 328.24 | RL worse |
+| pipeline, code, load 0.9 | 1,757 ms, 19.2% | PPO: 435,187 ms | +24664.7% [+12065.5, +34827.8] | +69.81 pt [+48.69, +83.15] | RL worse | 5 | 1.72 / 247.65 | RL worse |
+<!-- END GENERATED: report-replication-table -->
+
+<!-- BEGIN GENERATED: report-replication-summary -->
+- **Best RL, all 16 conditions (condition verdicts):** no difference 4, RL worse 12.
+- **Other algorithm (secondary):** no difference 1, RL worse 15.
+- **Peak windows pooled, best RL, mean latency:** equivalent 2, inconclusive 2, RL worse 12; **trough windows pooled:** equivalent 3, inconclusive 2, RL worse 11.
+- **Single windows** (16 conditions x 14 windows, best RL, mean latency, same bootstrap within the window; secondary, uncorrected): equivalent 46, inconclusive 27, RL worse 151.
+<!-- END GENERATED: report-replication-summary -->
+
+<!-- BEGIN GENERATED: report-replication-vs-2023 -->
+- **Against 2023:** the condition verdict of the best RL is the same in 11 of 16 conditions. Changed: single, conv, load 0.5 (no difference in 2023, RL worse in 2024); single, conv, load 0.9 (no difference in 2023, RL worse in 2024); pipeline, conv, load 0.9 (no difference in 2023, RL worse in 2024); single, conv, load 0.3 (no difference in 2023, RL worse in 2024); pipeline, code, load 0.3 (RL worse in 2023, no difference in 2024).
+- Pooled comparisons (16 conditions, both algorithms, 32 in all) in which RL is better or a trade-off: 0.
+- **Rounding check (added after the results were seen).** When every drawn seed equals the rule in every drawn block, the difference is exactly zero, but averaging the identical seed values leaves a residue of about 1e-16 whose sign the verdict rule then reads. The verdicts above are reported as computed under the pre-registered rule; these would differ with that bound at exactly zero: single, conv, load 0.5, PPO, all windows, mean latency: RL worse as computed, equivalent with the bound at zero; single, conv, load 0.5, PPO, peak windows, mean latency: RL worse as computed, equivalent with the bound at zero.
+<!-- END GENERATED: report-replication-vs-2023 -->
+
+![Mean latency of the best RL over the rule, per window, pooled, and on the 2023 test split](results/replication/evaluation/ratios.png)
+
+### Each window of the primary condition (secondary)
+
+<!-- BEGIN GENERATED: report-replication-windows -->
+| Day (UTC) | Window | Requests | Busiest-minute load | Rule | PPO (mean of 5 seeds) | Mean latency, RL vs rule [95% CI] | Interval | Failed seeds |
+|---|---|---|---|---|---|---|---|---|
+| 2024-05-12 | peak | 132,590 | 0.77 | 216 ms | 790 ms | +266.1% [+2.1, +690.9] | RL worse | 2 |
+| 2024-05-12 | trough | 75,636 | 0.83 | 207 ms | 800 ms | +287.3% [+1.8, +747.1] | RL worse | 2 |
+| 2024-05-13 | peak | 266,955 | 0.78 | 269 ms | 812 ms | +201.3% [+3.2, +518.0] | RL worse | 2 |
+| 2024-05-13 | trough | 147,516 | 0.79 | 221 ms | 785 ms | +254.5% [+2.2, +658.0] | RL worse | 2 |
+| 2024-05-14 | peak | 269,237 | 0.80 | 277 ms | 836 ms | +201.3% [+2.7, +521.4] | RL worse | 2 |
+| 2024-05-14 | trough | 138,771 | 0.84 | 228 ms | 803 ms | +252.1% [+2.1, +649.6] | RL worse | 2 |
+| 2024-05-15 | peak | 247,164 | 0.78 | 266 ms | 832 ms | +212.7% [+2.7, +551.2] | RL worse | 2 |
+| 2024-05-15 | trough | 123,202 | 0.80 | 216 ms | 790 ms | +266.5% [+2.0, +689.8] | RL worse | 2 |
+| 2024-05-16 | peak | 249,182 | 0.78 | 264 ms | 825 ms | +212.4% [+2.7, +550.5] | RL worse | 2 |
+| 2024-05-16 | trough | 126,815 | 0.76 | 215 ms | 788 ms | +266.9% [+2.0, +693.3] | RL worse | 2 |
+| 2024-05-17 | peak | 209,072 | 0.79 | 248 ms | 821 ms | +231.2% [+2.7, +598.4] | RL worse | 2 |
+| 2024-05-17 | trough | 95,487 | 0.82 | 211 ms | 809 ms | +282.8% [+1.8, +733.1] | RL worse | 2 |
+| 2024-05-18 | peak | 141,475 | 0.83 | 226 ms | 801 ms | +255.2% [+2.2, +660.0] | RL worse | 2 |
+| 2024-05-18 | trough | 84,179 | 0.85 | 210 ms | 799 ms | +281.2% [+1.7, +726.7] | RL worse | 2 |
+<!-- END GENERATED: report-replication-windows -->
+
+### Week-scaled windows (exploratory, no verdict)
+
+Every window is compressed by one factor computed from the whole week's
+rate, so busy hours run above the nominal load and quiet hours below it
+(pre-registration, Section 5.3). Intervals are shown without verdicts.
+
+<!-- BEGIN GENERATED: report-replication-exploratory -->
+| Condition | Realised load of the windows | Windows at load >= 1 | Rule: pooled mean latency | Best RL / rule | Mean latency, RL vs rule [95% CI] | SLO misses, RL vs rule [95% CI] | Failed seeds |
+|---|---|---|---|---|---|---|---|
+| single, conv, load 0.5 | 0.23 to 0.83 | 0 | 92.0 ms | 0.97 | -3.3% [-9.7, +0.0] | -0.29 pt [-0.91, +0.00] | 0 |
+| single, conv, load 0.7 | 0.33 to 1.16 | 4 | 62,092 ms | 0.91 | -8.8% [-18.0, -0.0] | -0.48 pt [-1.14, -0.00] | 0 |
+| single, conv, load 0.9 | 0.42 to 1.49 | 5 | 159,026 ms | 1.10 | +10.1% [+2.0, +20.3] | +0.00 pt [-0.00, +0.01] | 0 |
+| pipeline, conv, load 0.5 | 0.23 to 0.83 | 0 | 1,087 ms | 171.11 | +17010.6% [+280.8, +40324.9] | +47.97 pt [+34.24, +64.21] | 5 |
+| pipeline, conv, load 0.7 | 0.33 to 1.16 | 4 | 168,593 ms | 1.94 | +94.4% [-12.6, +252.7] | +4.51 pt [+1.02, +8.62] | 2 |
+| pipeline, conv, load 0.9 | 0.42 to 1.49 | 5 | 456,019 ms | 1.28 | +28.2% [+4.2, +71.1] | +7.88 pt [+0.03, +22.97] | 1 |
+| single, conv, load 0.3 | 0.14 to 0.50 | 0 | 44.3 ms | 1.03 | +3.4% [+1.9, +4.7] | +0.00 pt [-0.00, +0.00] | 0 |
+| pipeline, conv, load 0.3 | 0.14 to 0.50 | 0 | 157 ms | 1.14 | +13.9% [+4.0, +31.3] | +0.10 pt [+0.00, +0.28] | 0 |
+| single, code, load 0.3 | 0.03 to 0.90 | 0 | 274 ms | 3.07 | +207.3% [+30.8, +418.9] | +9.17 pt [+1.87, +16.87] | 3 |
+| single, code, load 0.5 | 0.05 to 1.51 | 5 | 305,349 ms | 1.46 | +45.6% [+17.2, +74.4] | +0.42 pt [+0.00, +1.40] | 0 |
+| single, code, load 0.7 | 0.06 to 2.11 | 5 | 510,651 ms | 1.29 | +29.0% [+15.2, +44.0] | +0.58 pt [+0.00, +1.54] | 0 |
+| single, code, load 0.9 | 0.08 to 2.71 | 5 | 597,711 ms | 1.73 | +72.9% [+46.8, +106.7] | +1.80 pt [+0.13, +4.78] | 1 |
+| pipeline, code, load 0.3 | 0.03 to 0.90 | 0 | 1,875 ms | 9.61 | +860.6% [+0.7, +2002.8] | +12.21 pt [+0.11, +26.91] | 2 |
+| pipeline, code, load 0.5 | 0.05 to 1.51 | 5 | 974,644 ms | 1.64 | +63.8% [+27.1, +112.7] | +0.12 pt [+0.01, +0.42] | 1 |
+| pipeline, code, load 0.7 | 0.06 to 2.11 | 5 | 1,565,473 ms | 1.27 | +27.3% [+15.5, +40.7] | +2.33 pt [+0.00, +7.00] | 0 |
+| pipeline, code, load 0.9 | 0.08 to 2.71 | 5 | 1,773,753 ms | 1.43 | +43.2% [+20.6, +61.8] | +0.96 pt [+0.03, +2.04] | 0 |
+
+- **single, conv, load 0.7: the interval lies entirely below zero.** Per seed, pooled mean latency over the rule's: 0.78, 0.78, 1.00, 1.00, 1.00. In the 4 windows at realised load >= 1, the mean batch size is 16.0 for the frozen rule and 31.9, 31.9, 16.0, 16.0, 16.0 for the 5 PPO seeds. These windows lie outside the loads at which the rules were tuned and the policies trained.
+<!-- END GENERATED: report-replication-exploratory -->
+
+
 ## Limitations
 
 <!-- BEGIN GENERATED: report-limitations -->

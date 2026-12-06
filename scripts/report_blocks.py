@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from report_replication import RENDERERS as REPLICATION_RENDERERS
 
 from adaptive_batching.experiment import (
     ABLATION_BASE,
@@ -884,4 +885,5 @@ RENDERERS: dict[str, Callable[[], str]] = {
     "report-posthoc-stress": stress,
     "report-posthoc-cost": cost,
     "report-limitations": limitations,
+    **REPLICATION_RENDERERS,
 }

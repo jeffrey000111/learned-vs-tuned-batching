@@ -1,0 +1,644 @@
+{
+  "conditions": {
+    "single-conv-load0.5": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.0000539635670622,
+        "mean_latency": {
+          "estimate": 5.396356706219055e-05,
+          "low": 1.3261735770430916e-16,
+          "high": 0.00013892542115738008,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": -0.0002340417140348313,
+          "low": -0.0010575200199863053,
+          "high": 3.467271165168582e-05,
+          "verdict": "equivalent"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 0.9667601449857428,
+        "mean_latency": {
+          "estimate": -0.033239855014257295,
+          "low": -0.09703036768949035,
+          "high": 1.4646968326039771e-05,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": -0.2909658598150813,
+          "low": -0.9127051187751791,
+          "high": 0.0,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0
+      }
+    },
+    "single-conv-load0.7": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.000056493291519,
+        "mean_latency": {
+          "estimate": 5.649329151917384e-05,
+          "low": -0.0004037624899096405,
+          "high": 0.00044781577482007546,
+          "verdict": "equivalent"
+        },
+        "slo": {
+          "estimate": 0.0004680834280696626,
+          "low": 0.0,
+          "high": 0.0016122860181961237,
+          "verdict": "equivalent"
+        },
+        "verdict": "no_difference",
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0000000000000002
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 0.9116479547424842,
+        "mean_latency": {
+          "estimate": -0.08835204525751597,
+          "low": -0.17958010487576284,
+          "high": -3.0570886735529188e-06,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": -0.4795861449038874,
+          "low": -1.1368351319760268,
+          "high": -0.0009706217457615438,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0000000000000002
+      }
+    },
+    "single-conv-load0.9": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 3.783288139627575,
+        "mean_latency": {
+          "estimate": 2.783288139627575,
+          "low": 0.3030605958985173,
+          "high": 7.478719955985995,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 16.720122083092605,
+          "low": 5.4947173246053715,
+          "high": 31.84530646771657,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 1,
+        "ratio_2023_test": 0.9999999999999997
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.1006785157559644,
+        "mean_latency": {
+          "estimate": 0.10067851575596451,
+          "low": 0.020269179237948798,
+          "high": 0.20306564619280656,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.0011962132050680196,
+          "low": -0.003380588287153208,
+          "high": 0.008938003040625515,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 0.9999999999999997
+      }
+    },
+    "pipeline-conv-load0.5": {
+      "window": {
+        "best_rl_algorithm": "dqn",
+        "ratio_to_rule": 11.123151382221568,
+        "mean_latency": {
+          "estimate": 10.123151382221566,
+          "low": 1.9545428267170495,
+          "high": 19.146864875174657,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 25.667060059004516,
+          "low": 5.060546553101182,
+          "high": 48.24847968602122,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 4,
+        "ratio_2023_test": 1.0377149739047478
+      },
+      "week": {
+        "best_rl_algorithm": "dqn",
+        "ratio_to_rule": 171.10599711541755,
+        "mean_latency": {
+          "estimate": 170.10599711541758,
+          "low": 2.8080579473045812,
+          "high": 403.24919020092096,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 47.97432128986456,
+          "low": 34.239974052217335,
+          "high": 64.20913919429415,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 5,
+        "ratio_2023_test": 1.0377149739047478
+      }
+    },
+    "pipeline-conv-load0.7": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 3.3306938758775377,
+        "mean_latency": {
+          "estimate": 2.330693875877538,
+          "low": 0.024987021312228023,
+          "high": 6.064099506359532,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 7.366228907532286,
+          "low": 0.0,
+          "high": 22.249961559172803,
+          "verdict": "inconclusive"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 2,
+        "ratio_2023_test": 4.992307726339688
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.9436245772363374,
+        "mean_latency": {
+          "estimate": 0.9436245772363374,
+          "low": -0.12599308990294358,
+          "high": 2.5272640611011385,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 4.506993296438538,
+          "low": 1.01984502706813,
+          "high": 8.619911799232726,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 2,
+        "ratio_2023_test": 4.992307726339688
+      }
+    },
+    "pipeline-conv-load0.9": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 86.8217529437392,
+        "mean_latency": {
+          "estimate": 85.8217529437392,
+          "low": 0.46004860354999,
+          "high": 260.1642400073214,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 41.79170200768784,
+          "low": 8.520992988801316,
+          "high": 75.60643172601924,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 2,
+        "ratio_2023_test": 3.897664354571056
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.282296434578197,
+        "mean_latency": {
+          "estimate": 0.28229643457819736,
+          "low": 0.04240634874023855,
+          "high": 0.7108109627988096,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 7.88343509091437,
+          "low": 0.03137436439906248,
+          "high": 22.97008085372284,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 1,
+        "ratio_2023_test": 3.897664354571056
+      }
+    },
+    "single-conv-load0.3": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.0232122353094877,
+        "mean_latency": {
+          "estimate": 0.023212235309487753,
+          "low": 0.009236874578333224,
+          "high": 0.035734687600911974,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 0.000494088062962422,
+          "low": 0.0,
+          "high": 0.0019503502162619558,
+          "verdict": "equivalent"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0000133793778472
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.0344578067444798,
+        "mean_latency": {
+          "estimate": 0.034457806744479784,
+          "low": 0.019283905200924368,
+          "high": 0.046570797856817565,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.00039873773502230536,
+          "low": -0.0007107945859989932,
+          "high": 0.0024530997184928223,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0000133793778472
+      }
+    },
+    "pipeline-conv-load0.3": {
+      "window": {
+        "best_rl_algorithm": "dqn",
+        "ratio_to_rule": 1.053483883516761,
+        "mean_latency": {
+          "estimate": 0.053483883516760936,
+          "low": 0.0265973943722624,
+          "high": 0.08476728060406583,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 0.0018549972890168124,
+          "low": 0.0,
+          "high": 0.00773206153056678,
+          "verdict": "equivalent"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0098285772256477
+      },
+      "week": {
+        "best_rl_algorithm": "dqn",
+        "ratio_to_rule": 1.1391318489384146,
+        "mean_latency": {
+          "estimate": 0.13913184893841482,
+          "low": 0.04049948175389726,
+          "high": 0.3129228635139479,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.10465131902009334,
+          "low": 0.0,
+          "high": 0.2797702781766403,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0098285772256477
+      }
+    },
+    "single-code-load0.3": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.0474817379818584,
+        "mean_latency": {
+          "estimate": 0.047481737981858535,
+          "low": -0.0035691279375475154,
+          "high": 0.14746273182752517,
+          "verdict": "inconclusive"
+        },
+        "slo": {
+          "estimate": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "verdict": "equivalent"
+        },
+        "verdict": "no_difference",
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.0237589533049825
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 3.0725369083558727,
+        "mean_latency": {
+          "estimate": 2.0725369083558722,
+          "low": 0.30834908443151643,
+          "high": 4.189172058388793,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 9.166777640909544,
+          "low": 1.873425862143166,
+          "high": 16.87428920070056,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 3,
+        "ratio_2023_test": 1.0237589533049825
+      }
+    },
+    "single-code-load0.5": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.3704995061507683,
+        "mean_latency": {
+          "estimate": 0.3704995061507679,
+          "low": -0.010217843992493732,
+          "high": 1.1403979108286482,
+          "verdict": "inconclusive"
+        },
+        "slo": {
+          "estimate": 0.1128251347148041,
+          "low": 0.0,
+          "high": 0.34846950329272164,
+          "verdict": "equivalent"
+        },
+        "verdict": "no_difference",
+        "failed_seeds": 1,
+        "ratio_2023_test": 1.1602055239530968
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.4559758798617515,
+        "mean_latency": {
+          "estimate": 0.4559758798617512,
+          "low": 0.17221535050800812,
+          "high": 0.7441365533853022,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.42428623745001115,
+          "low": 0.0032816646529321147,
+          "high": 1.3998386938526302,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.1602055239530968
+      }
+    },
+    "single-code-load0.7": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 11.020386126166272,
+        "mean_latency": {
+          "estimate": 10.020386126166276,
+          "low": 0.24513002706192152,
+          "high": 28.946839352772905,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 22.736446477915333,
+          "low": 0.9095597851590983,
+          "high": 58.55438290674956,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 2,
+        "ratio_2023_test": 1.3314881553214668
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.2903724024649534,
+        "mean_latency": {
+          "estimate": 0.29037240246495355,
+          "low": 0.15186100227012253,
+          "high": 0.4397181335375335,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.5796898111376958,
+          "low": 0.003376479029862103,
+          "high": 1.5361062702709283,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.3314881553214668
+      }
+    },
+    "single-code-load0.9": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 696.5008194508646,
+        "mean_latency": {
+          "estimate": 695.5008194508644,
+          "low": 207.19178094433965,
+          "high": 1304.0702085151256,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 73.8831512563077,
+          "low": 65.4127228438005,
+          "high": 80.44649674281155,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 5,
+        "ratio_2023_test": 1.2939761976218318
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.7288057475708323,
+        "mean_latency": {
+          "estimate": 0.7288057475708322,
+          "low": 0.46783658968819397,
+          "high": 1.0667568308543702,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 1.801789697468359,
+          "low": 0.12914325362899332,
+          "high": 4.776763527140005,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 1,
+        "ratio_2023_test": 1.2939761976218318
+      }
+    },
+    "pipeline-code-load0.3": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.0048356670277099,
+        "mean_latency": {
+          "estimate": 0.004835667027710113,
+          "low": -0.008932394857045634,
+          "high": 0.017208131557427432,
+          "verdict": "equivalent"
+        },
+        "slo": {
+          "estimate": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "verdict": "equivalent"
+        },
+        "verdict": "no_difference",
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.046544395340001
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 9.605664712975294,
+        "mean_latency": {
+          "estimate": 8.605664712975294,
+          "low": 0.006819012264248339,
+          "high": 20.02802960891222,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 12.209299007414668,
+          "low": 0.11204026003751269,
+          "high": 26.911372594016026,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 2,
+        "ratio_2023_test": 1.046544395340001
+      }
+    },
+    "pipeline-code-load0.5": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.401709455719605,
+        "mean_latency": {
+          "estimate": 0.4017094557196051,
+          "low": 0.004423481210557255,
+          "high": 0.9444807795409353,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 0.06887933453502584,
+          "low": 0.0,
+          "high": 0.22294604097855086,
+          "verdict": "equivalent"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 1,
+        "ratio_2023_test": 1.403640651363481
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.6379308135187982,
+        "mean_latency": {
+          "estimate": 0.6379308135187985,
+          "low": 0.2711983802489023,
+          "high": 1.1274875302913165,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.1157263184929036,
+          "low": 0.005290485810348638,
+          "high": 0.42173094173289766,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 1,
+        "ratio_2023_test": 1.403640651363481
+      }
+    },
+    "pipeline-code-load0.7": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 328.2352499876608,
+        "mean_latency": {
+          "estimate": 327.2352499876608,
+          "low": 0.38664941515165,
+          "high": 1002.5103015966772,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 23.893757223234203,
+          "low": 0.32459031835210234,
+          "high": 60.60792688428184,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 2,
+        "ratio_2023_test": 1.8719856430147634
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.2727474907163099,
+        "mean_latency": {
+          "estimate": 0.27274749071630977,
+          "low": 0.1550662297412873,
+          "high": 0.40721549800327317,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 2.3306969023918045,
+          "low": 0.003781055035649017,
+          "high": 6.996701042388623,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.8719856430147634
+      }
+    },
+    "pipeline-code-load0.9": {
+      "window": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 247.64662282196275,
+        "mean_latency": {
+          "estimate": 246.64662282196275,
+          "low": 120.65451907082837,
+          "high": 348.27824504253215,
+          "verdict": "rl_worse"
+        },
+        "slo": {
+          "estimate": 69.81267151465573,
+          "low": 48.69060677665124,
+          "high": 83.15075790132737,
+          "verdict": "rl_worse"
+        },
+        "verdict": "rl_worse",
+        "failed_seeds": 5,
+        "ratio_2023_test": 1.7189961242419591
+      },
+      "week": {
+        "best_rl_algorithm": "ppo",
+        "ratio_to_rule": 1.4317731542096417,
+        "mean_latency": {
+          "estimate": 0.43177315420964135,
+          "low": 0.20622997106244942,
+          "high": 0.6176167692605369,
+          "verdict": "not_classified"
+        },
+        "slo": {
+          "estimate": 0.9557022529356751,
+          "low": 0.03048519530524736,
+          "high": 2.042503658013377,
+          "verdict": "not_classified"
+        },
+        "verdict": null,
+        "failed_seeds": 0,
+        "ratio_2023_test": 1.7189961242419591
+      }
+    }
+  }
+}
