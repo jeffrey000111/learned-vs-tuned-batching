@@ -416,4 +416,36 @@ changed after results exist; later changes go to "Deviations" below.
 
 ## Deviations
 
-None yet.
+Both entries were made after every confirmatory and exploratory run of
+Section 10.2 had finished and its results had been seen. Requested by the
+repository owner. Neither changes a registered rule, a registered result, a
+frozen policy or rule, or any file under `results/` written before them.
+
+### Deviation 1 (2026-12-06): rounding check on verdicts
+
+**Added after the results were seen.** When every seed drawn in a resample
+equals the rule in every drawn block, the difference in that resample is
+exactly zero, but averaging the identical seed values leaves a rounding
+residue of the order of 1e-16 whose sign the verdict rule (Section 7) then
+reads. The report lists every confirmatory interval whose verdict would
+differ if a bound within 1e-12 of zero were exactly zero. **The verdicts are
+reported as computed under the registered rule; the rule is not changed.**
+The check is computed by `scripts/report_replication.py` from the
+evaluation files.
+
+### Deviation 2 (2026-12-06): post-hoc check with the rule's cap raised to 32
+
+**Added after the results were seen; exploratory, no verdict.** In the
+week-scaled analysis (Section 5.3) the best RL's interval in one condition
+lies entirely below zero, in windows above load 1 where the frozen rule's
+batch cap lies below the largest batch size. To see whether the advantage
+comes from the cap, every week-scaled condition whose interval lies
+entirely below zero, single-stage only, is simulated again on the same
+windows with the frozen 2023 rule, the same family's rule with the largest
+cap (greedy, cap 32, a point of the registered 2023 grid that was not
+selected on dev) and the five frozen seeds of the best RL algorithm. The
+frozen rule and the seeds are re-run and must equal the stored runs
+exactly. Intervals use the stratified paired block bootstrap of Section 7
+without verdicts. The cap-32 rule is not tuned and does not replace the
+frozen rule anywhere. Script: `scripts/replication_posthoc_cap.py`; results:
+`results/replication/posthoc/cap32.json`.
