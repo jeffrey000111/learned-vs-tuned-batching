@@ -10,6 +10,7 @@ middle is not the same workload as the burst alone.
 from __future__ import annotations
 
 import csv
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -137,6 +138,107 @@ class Trace:
         )
 
 
+HEADER = ["TIMESTAMP", "ContextTokens", "GeneratedTokens"]
+UTC_SUFFIX = "+00:00"
+
+
+def parse_timestamps(stamps: Sequence[str]) -> NDArray[np.datetime64]:
+    """Parse trace timestamps to ``datetime64[ns]``.
+
+    The 2023 files write ``2023-11-16 18:15:46.6805900`` (UTC, no suffix);
+    the 2024 files add ``+00:00``. The suffix is removed only when every
+    stamp carries it; any other offset, or a mix, is rejected rather than
+    silently shifted.
+    """
+    suffixed = [s.endswith(UTC_SUFFIX) for s in stamps]
+    if any(suffixed):
+        if not all(suffixed):
+            raise ValueError("some timestamps carry +00:00 and some do not")
+        stamps = [s[: -len(UTC_SUFFIX)] for s in stamps]
+    if any("+" in s or s.endswith("Z") for s in stamps):
+        raise ValueError("timestamps with a time-zone offset other than +00:00")
+    return np.array([s.replace(" ", "T") for s in stamps], dtype="datetime64[ns]")
+
+
+def iter_chunks(
+    path: str | Path, rows: int = 1_000_000
+) -> Iterator[tuple[NDArray[np.datetime64], NDArray[np.int64], NDArray[np.int64]]]:
+    """Read a trace CSV in chunks: (timestamps, context tokens, generated tokens).
+
+    Memory stays bounded by ``rows``, so a file of tens of millions of
+    requests can be scanned without loading it whole.
+    """
+    path = Path(path)
+    with path.open(newline="") as handle:
+        reader = csv.reader(handle)
+        header = next(reader)
+        if header != HEADER:
+            raise ValueError(f"unexpected header in {path.name}: {header}")
+        batch: list[list[str]] = []
+        for row in reader:
+            if row:
+                batch.append(row)
+            if len(batch) == rows:
+                yield _columns(batch)
+                batch = []
+        if batch:
+            yield _columns(batch)
+
+
+def _columns(
+    rows: list[list[str]],
+) -> tuple[NDArray[np.datetime64], NDArray[np.int64], NDArray[np.int64]]:
+    return (
+        parse_timestamps([row[0] for row in rows]),
+        np.array([int(row[1]) for row in rows], dtype=np.int64),
+        np.array([int(row[2]) for row in rows], dtype=np.int64),
+    )
+
+
+def read_windows(
+    path: str | Path,
+    windows: dict[str, tuple[np.datetime64, np.datetime64]],
+    rows: int = 1_000_000,
+) -> dict[str, Trace]:
+    """Cut several half-open windows ``[start, end)`` out of a large file in one pass.
+
+    Each returned trace has its own clock: ``start_s = 0`` at the window's
+    start and ``end_s`` = the window's length, so idle time at either end
+    stays part of the window. The file must be sorted by time.
+    """
+    bounds = {
+        name: (np.datetime64(start, "ns"), np.datetime64(end, "ns"))
+        for name, (start, end) in windows.items()
+    }
+    parts: dict[str, list[tuple[NDArray, NDArray, NDArray]]] = {name: [] for name in bounds}
+    previous = None
+    for stamps, context, generated in iter_chunks(path, rows):
+        if np.any(np.diff(stamps) < np.timedelta64(0, "ns")) or (
+            previous is not None and stamps[0] < previous
+        ):
+            raise ValueError(f"{Path(path).name} is not sorted by time")
+        previous = stamps[-1]
+        for name, (start, end) in bounds.items():
+            lo, hi = np.searchsorted(stamps, [start, end], side="left")
+            if hi > lo:
+                parts[name].append((stamps[lo:hi], context[lo:hi], generated[lo:hi]))
+    out = {}
+    for name, (start, end) in bounds.items():
+        chunks = parts[name] or [
+            (np.array([], "datetime64[ns]"), np.array([], np.int64), np.array([], np.int64))
+        ]
+        stamps = np.concatenate([c[0] for c in chunks])
+        out[name] = Trace(
+            name=name,
+            arrival_s=((stamps - start) / np.timedelta64(1, "s")).astype(np.float64),
+            context_tokens=np.concatenate([c[1] for c in chunks]),
+            generated_tokens=np.concatenate([c[2] for c in chunks]),
+            start_s=0.0,
+            end_s=float((end - start) / np.timedelta64(1, "s")),
+        )
+    return out
+
+
 def load_trace(path: str | Path, name: str | None = None) -> Trace:
     """Load an Azure LLM inference trace CSV (TIMESTAMP, ContextTokens, GeneratedTokens).
 
@@ -146,13 +248,13 @@ def load_trace(path: str | Path, name: str | None = None) -> Trace:
     with path.open(newline="") as handle:
         reader = csv.reader(handle)
         header = next(reader)
-        if header != ["TIMESTAMP", "ContextTokens", "GeneratedTokens"]:
+        if header != HEADER:
             raise ValueError(f"unexpected header in {path.name}: {header}")
         rows = [row for row in reader if row]
     if not rows:
         raise ValueError(f"{path.name} contains no requests")
 
-    stamps = np.array([row[0].replace(" ", "T") for row in rows], dtype="datetime64[ns]")
+    stamps = parse_timestamps([row[0] for row in rows])
     arrival_s = (stamps - stamps[0]) / np.timedelta64(1, "s")
     return Trace(
         name=name or path.stem,

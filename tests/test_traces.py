@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from adaptive_batching.traces import Trace, load_trace
+from adaptive_batching.traces import Trace, load_trace, parse_timestamps, read_windows
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -101,3 +102,80 @@ def test_real_traces_load_and_split(name: str) -> None:
     parts = trace.split()
     assert sum(len(p) for p in parts.values()) == len(trace)
     assert all(len(p) > 0 for p in parts.values())
+
+
+# SHA-256 of (arrival_s, context_tokens, generated_tokens) as returned by
+# load_trace before the 2024 loader changes (Section 3.3 of
+# docs/preregistration_replication.md): the 2023 data must load identically.
+LOADER_FINGERPRINTS_2023 = {
+    "conv": (19366, "28b9a39d01c9057684782cbb12520975f91f4ac96c65423936e4b2f769ecc745"),
+    "code": (8819, "1cd27d4d588649b7dd460027f36f018a46407baf75e3ac74b2b5fc10f8f59ae3"),
+}
+
+
+def _fingerprint(trace: Trace) -> str:
+    digest = hashlib.sha256()
+    for array in (trace.arrival_s, trace.context_tokens, trace.generated_tokens):
+        digest.update(array.tobytes())
+    return digest.hexdigest()
+
+
+@pytest.mark.parametrize("name", ["code", "conv"])
+def test_2023_traces_load_exactly_as_before(name: str) -> None:
+    trace = load_trace(DATA / f"AzureLLMInferenceTrace_{name}.csv", name=name)
+    assert (len(trace), _fingerprint(trace)) == LOADER_FINGERPRINTS_2023[name]
+
+
+@pytest.mark.parametrize("name", ["code", "conv"])
+def test_window_reader_matches_loader_on_2023_files(name: str) -> None:
+    path = DATA / f"AzureLLMInferenceTrace_{name}.csv"
+    whole = load_trace(path, name=name)
+    with path.open() as handle:
+        lines = handle.read().splitlines()
+    first = parse_timestamps([lines[1].split(",")[0]])[0]
+    last = parse_timestamps([lines[-1].split(",")[0]])[0]
+    span = {"all": (first, last + np.timedelta64(1, "ns"))}
+    for rows in (1_000_000, 997):  # one chunk, and windows across chunk boundaries
+        trace = read_windows(path, span, rows=rows)["all"]
+        assert np.array_equal(trace.arrival_s, whole.arrival_s)
+        assert np.array_equal(trace.context_tokens, whole.context_tokens)
+        assert np.array_equal(trace.generated_tokens, whole.generated_tokens)
+
+
+def test_window_reader_cuts_half_open_windows(tmp_path: Path) -> None:
+    path = tmp_path / "t.csv"
+    path.write_text(
+        "TIMESTAMP,ContextTokens,GeneratedTokens\n"
+        "2024-05-12 00:59:59.999999+00:00,1,1\n"
+        "2024-05-12 01:00:00.000000+00:00,2,1\n"
+        "2024-05-12 01:30:00.500000+00:00,3,1\n"
+        "2024-05-12 02:00:00.000000+00:00,4,1\n"
+    )
+    hour = (np.datetime64("2024-05-12T01:00"), np.datetime64("2024-05-12T02:00"))
+    for rows in (1, 2, 10):
+        trace = read_windows(path, {"h": hour}, rows=rows)["h"]
+        assert trace.context_tokens.tolist() == [2, 3]
+        assert trace.arrival_s.tolist() == [0.0, 1800.5]
+        assert (trace.start_s, trace.end_s) == (0.0, 3600.0)
+
+
+def test_window_reader_rejects_unsorted_file(tmp_path: Path) -> None:
+    path = tmp_path / "t.csv"
+    path.write_text(
+        "TIMESTAMP,ContextTokens,GeneratedTokens\n"
+        "2024-05-12 01:00:01+00:00,1,1\n"
+        "2024-05-12 01:00:00+00:00,2,1\n"
+    )
+    hour = (np.datetime64("2024-05-12T01:00"), np.datetime64("2024-05-12T02:00"))
+    for rows in (1, 10):
+        with pytest.raises(ValueError, match="not sorted"):
+            read_windows(path, {"h": hour}, rows=rows)
+
+
+def test_timestamp_suffix_is_accepted_only_as_utc() -> None:
+    plain = parse_timestamps(["2024-05-12 00:00:00.001163"])
+    assert np.array_equal(parse_timestamps(["2024-05-12 00:00:00.001163+00:00"]), plain)
+    mixed = ["2024-05-12 00:00:00+00:00", "2024-05-12 00:00:01"]
+    for bad in (["2024-05-12 00:00:00+01:00"], mixed):
+        with pytest.raises(ValueError):
+            parse_timestamps(bad)
