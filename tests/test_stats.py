@@ -8,6 +8,7 @@ from adaptive_batching.stats import (
     classify,
     condition_verdict,
     paired_block_bootstrap,
+    stratified_paired_block_bootstrap,
 )
 
 
@@ -85,3 +86,49 @@ def test_unfinished_requests_are_rejected() -> None:
     with pytest.raises(ValueError):
         paired_block_bootstrap(np.array([[0.1, np.nan]]), np.array([0.1, 0.2]), slo_s=1.0,
                                num_blocks=2)
+
+
+def _block_sums(latency: np.ndarray, slo_s: float, num_blocks: int = 20):  # noqa: ANN202
+    blocks = block_ids(latency.shape[-1], num_blocks)
+    sums = lambda v: np.bincount(blocks, weights=v, minlength=num_blocks)  # noqa: E731
+    lat = np.stack([sums(row) for row in np.atleast_2d(latency)])
+    late = np.stack([sums((row > slo_s).astype(np.float64)) for row in np.atleast_2d(latency)])
+    counts = np.bincount(blocks, minlength=num_blocks).astype(np.float64)
+    return lat, late, counts
+
+
+def test_stratified_bootstrap_with_one_window_equals_the_original() -> None:
+    rng = np.random.default_rng(3)
+    baseline = rng.exponential(1.0, 997)
+    learned = baseline * rng.uniform(0.9, 1.3, size=(5, 997))
+    original = paired_block_bootstrap(learned, baseline, slo_s=2.0, num_resamples=2000)
+    rl_lat, rl_late, counts = _block_sums(learned, 2.0)
+    b_lat, b_late, _ = _block_sums(baseline, 2.0)
+    strat = stratified_paired_block_bootstrap(
+        [(rl_lat, rl_late)], [(b_lat[0], b_late[0])], [counts], num_resamples=2000)
+    assert strat == original
+
+
+def test_stratified_bootstrap_pools_windows_by_request_count() -> None:
+    rng = np.random.default_rng(4)
+    learned_blocks, baseline_blocks, counts, pooled_rl, pooled_base = [], [], [], [], []
+    for n, scale in ((4000, 1.0), (500, 5.0)):
+        base = rng.exponential(scale, n)
+        rl = base[None, :] * np.array([[1.1], [1.2], [1.1], [1.3], [1.2]])
+        rl_lat, rl_late, c = _block_sums(rl, 3.0)
+        b_lat, b_late, _ = _block_sums(base, 3.0)
+        learned_blocks.append((rl_lat, rl_late))
+        baseline_blocks.append((b_lat[0], b_late[0]))
+        counts.append(c)
+        pooled_rl.append(rl)
+        pooled_base.append(base)
+    out = stratified_paired_block_bootstrap(learned_blocks, baseline_blocks, counts,
+                                            num_resamples=2000)
+    base_mean = np.concatenate(pooled_base).mean()
+    rl_mean = np.concatenate(pooled_rl, axis=1).mean()
+    estimate = out["mean_latency_relative_difference"].estimate
+    assert estimate == pytest.approx((rl_mean - base_mean) / base_mean, rel=1e-12)
+    assert out["mean_latency_relative_difference"].verdict == "rl_worse"
+    quiet = stratified_paired_block_bootstrap(learned_blocks, baseline_blocks, counts,
+                                              num_resamples=200, verdicts=False)
+    assert quiet["mean_latency_relative_difference"].verdict == "not_classified"
